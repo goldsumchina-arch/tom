@@ -3346,6 +3346,21 @@ function _ovLoadChartLib(cb){
     .app-body { margin-top: calc(var(--tb-h, 84px) + 4px); }
   }
   .app-body.hidden { display:none; }
+  /* ★ENTRY-SHADE-20261130★ 登录后主内容区遮光罩：顶栏可见可点，内容完全遮住，点领航标签后才揭开 */
+  #entryShade {
+    position:fixed; top:60px; left:0; right:0; bottom:0; z-index:900;
+    display:none; align-items:center; justify-content:center;
+    background:rgba(4,12,24,.97); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    color:#fff; font-family:"Segoe UI",Arial,sans-serif;
+  }
+  #entryShade.show { display:flex; }
+  @media (max-width:1180px) {
+    #entryShade { top:calc(var(--tb-h,84px) + 4px); }
+  }
+  .entry-shade-box { text-align:center; padding:24px 32px; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:rgba(255,255,255,.06); }
+  .entry-shade-logo { font-size:22px; font-weight:800; color:#ff8a1f; letter-spacing:1px; margin-bottom:14px; }
+  #entryShadeTitle { font-size:20px; font-weight:700; margin-bottom:8px; }
+  #entryShadeTip { font-size:13px; color:#bcd8f5; }
   .view { display:none; }
   .view.active { display:block; }
   /* 空页面占位 */
@@ -4263,6 +4278,15 @@ function _ovLoadChartLib(cb){
     <button class="tb-logout" id="tbLogout" onclick="doLogout()">Logout</button>
   </div>
 </nav>
+
+<!-- ★ENTRY-SHADE-20261130★ 登录后遮光罩：只露出顶栏，内容区完全遮住，点击领航标签后揭开 -->
+<div id="entryShade" aria-hidden="true">
+  <div class="entry-shade-box">
+    <div class="entry-shade-logo">AGI-CRM</div>
+    <div id="entryShadeTitle">请先选择领航标签</div>
+    <div id="entryShadeTip">点击上方任意领航标签，进入对应功能</div>
+  </div>
+</div>
 
 <!-- ==================== ★INSTALL-MGMT-20261124★ 安装管理（全屏覆盖层） ====================
      行为契约：
@@ -7569,7 +7593,7 @@ var I18N = {
     addm_title:"补充协议管理", addm_action:"操作", addm_date:"日期", addm_amt_rmb:"金额(RMB)", addm_amt_usd:"金额(USD)", addm_amt_vnd:"金额(VND)", addm_desc:"说明", addm_file:"附件(PDF)", addm_upload_cnt:"修改次数", addm_add:"＋ 增加补充协议", addm_save:"保存", addm_close:"关闭", addm_del:"删除", addm_clear_desc:"清空三语", addm_no_pdf:"仅支持 PDF 格式", addm_upload_ok:"上传成功", addm_upload_fail:"上传失败", addm_confirm_del:"确定删除该补充协议？", addm_no_data:"暂无补充协议", addm_save_first:"请先保存主表", addm_alert_title:"提示", addm_alert_ok:"确定", addm_count_auto:"（次数自动）", addm_view_title:"查看补充协议", detail_del:"删除",
     d1u_report_title:"Tencent 用量与监控", d1u_title:"腾讯云资源用量", d1u_plan:"腾讯云轻量应用服务器", d1u_limit:"流量包总额：{limit} GB", d1u_used:"已用流量", d1u_remain:"剩余流量", d1u_pct:"占比", d1u_written:"磁盘已用", d1u_date:"更新时间", d1u_refresh:"刷新", d1u_loading:"正在读取腾讯数据…", d1u_unavailable:"暂无法获取腾讯数据（未配置密钥或接口不可用）", d1u_locked:"已达 95% 上限：已限制其他用户，仅管理员可用", d1u_normal:"用量正常", d1u_cleanup_btn:"清理残留文件", d1u_close:"关闭", d1u_choose_title:"Tencent 用量与监控", d1u_choose_usage:"查看用量与监控", d1u_choose_clean:"清理残留文件（含容量报告）", d1u_choose_cancel:"取消", d1u_back:"返回上一页", d1u_back_lvl:"返回上一级",
     clean_title:"清理残留文件", clean_confirm:"确认清除删除后的无效文件、孤儿文件的残余文件吗？此操作不可恢复。", clean_ok:"确认清除", clean_cancel:"取消", clean_success:"清理完成", clean_result:"扫描了 {total} 个 R2 对象，发现 {orphans} 个孤儿文件，已删除 {deleted} 个，跳过 {skipped} 个非受管文件。", clean_no_orphans:"未发现孤儿文件。", clean_forbidden:"仅 Tom 可使用此功能。", clean_error:"清理请求失败：", clean_report_title:"清理报告", clean_report_summary:"本次共删除 {deleted} 个垃圾文件（共发现 {total} 个孤儿文件）。", clean_report_where:"删除位置（相对路径）", clean_report_close:"关闭", clean_report_empty:"未发现可删除的垃圾文件，目录已干净。", clean_report_more:"（仅显示前 50 个，实际共 {total} 个）", clean_storage_title:"腾讯云容量分布", clean_storage_summary:"总容量 {total}，已用 {used}（{usedPct}），剩余 {free}（{freePct}）", clean_storage_won:"WON 附件", clean_storage_crm:"CRM 附件", clean_storage_lost:"LOST 附件", clean_storage_vault:"私密空间文件", clean_storage_snapshots:"数据快照", clean_storage_other:"其它", clean_storage_free:"剩余空间", clean_storage_loading:"正在统计腾讯云容量…", clean_storage_error:"容量统计失败：",
-    nav: { dashboard:"看板", crm:"潜在项目", won:"签约项目", archive:"项目结束存档", lost:"失败项目", approvals:"审批", users:"用户与授权", commission:"个人佣金", crm_group:"销售管理CRM", crm_group_exit:"退出销售管理CRM", parts_inventory:"零配件库存管理", after_sales:"售后服务", install:"安装管理", install_exit:"退出安装管理", install_ph:"功能开发中，敬请期待", install_tab_board:"安装项目进度看板", install_tab_detail:"安装详情管理", install_tab_files:"项目专属资料", install_tab_shared:"安装相关公共共享资料", lang:"语言", logout:"退出登录", role_admin:"(管理员)", export_pdf:"导出PDF", fit:"适应", fit_exit:"还原", fit_tip:"把整张表缩放到一屏宽；双击表格或再点一次还原", inst_proj_back:"返回列表", inst_proj_install:"安装", inst_proj_ph:"功能开发中，敬请期待", inst_proj_tab_zone:"农场栋数&分区", inst_proj_tab_ship:"发货&到货计划", inst_proj_tab_plan:"详细安装计划", inst_proj_tab_material:"物料管理", inst_proj_tab_log:"工作日志" },
+    nav: { dashboard:"看板", crm:"潜在项目", won:"签约项目", archive:"项目结束存档", lost:"失败项目", approvals:"审批", users:"用户与授权", commission:"个人佣金", crm_group:"销售管理CRM", crm_group_exit:"退出销售管理CRM", entry_shade_title:"请先选择领航标签", entry_shade_tip:"点击上方任意领航标签，进入对应功能", parts_inventory:"零配件库存管理", after_sales:"售后服务", install:"安装管理", install_exit:"退出安装管理", install_ph:"功能开发中，敬请期待", install_tab_board:"安装项目进度看板", install_tab_detail:"安装详情管理", install_tab_files:"项目专属资料", install_tab_shared:"安装相关公共共享资料", lang:"语言", logout:"退出登录", role_admin:"(管理员)", export_pdf:"导出PDF", fit:"适应", fit_exit:"还原", fit_tip:"把整张表缩放到一屏宽；双击表格或再点一次还原", inst_proj_back:"返回列表", inst_proj_install:"安装", inst_proj_ph:"功能开发中，敬请期待", inst_proj_tab_zone:"农场栋数&分区", inst_proj_tab_ship:"发货&到货计划", inst_proj_tab_plan:"详细安装计划", inst_proj_tab_material:"物料管理", inst_proj_tab_log:"工作日志" },
     /* 手机横屏专用短标签：原名太长会挤掉后面的标签，这里用短名保证 6 个标签一屏可见 */
     nav_short: { dashboard:"看板", crm:"潜在", won:"签约", archive:"存档", lost:"失败", approvals:"审批", users:"用户", commission:"佣金", crm_group:"销售CRM", parts_inventory:"零配件", after_sales:"售后", install:"安装" },
     empty: { dash_title:"看板", dash_sub:"CRM + 签约 + 失败数据分析", dash_hint:"数据分析面板开发中，敬请期待",
@@ -8368,7 +8392,7 @@ crm_yes:"是", crm_no_yes:"否", lostRestore:"转回至潜在项目", lostRestor
     addm_title:"Addendum Management", addm_action:"Action", addm_date:"Date", addm_amt_rmb:"Amt RMB", addm_amt_usd:"Amt USD", addm_amt_vnd:"Amt VND", addm_desc:"Description", addm_file:"Attachment(PDF)", addm_upload_cnt:"Mod Count", addm_add:"＋ Add Addendum", addm_save:"Save", addm_close:"Close", addm_del:"Delete", addm_clear_desc:"Clear all", addm_no_pdf:"Only PDF is supported", addm_upload_ok:"Upload successful", addm_upload_fail:"Upload failed", addm_confirm_del:"Delete this addendum?", addm_no_data:"No addendum yet", addm_save_first:"Please save the main form first", addm_alert_title:"Notice", addm_alert_ok:"OK", addm_count_auto:"(count auto)", addm_view_title:"View Addendum", detail_del:"Delete",
     d1u_report_title:"Tencent Usage & Monitoring", d1u_title:"Tencent Cloud Usage", d1u_plan:"Tencent Cloud Lighthouse", d1u_limit:"Traffic package: {limit} GB", d1u_used:"Traffic used", d1u_remain:"Traffic remaining", d1u_pct:"Percentage", d1u_written:"Disk used", d1u_date:"Updated", d1u_refresh:"Refresh", d1u_loading:"Loading Tencent data…", d1u_unavailable:"Tencent data unavailable (credentials not configured or API error)", d1u_locked:"95% limit reached: other users blocked, admin only", d1u_normal:"Usage is normal", d1u_cleanup_btn:"Clean up leftover files", d1u_close:"Close", d1u_choose_title:"Tencent Usage & Monitoring", d1u_choose_usage:"View Usage & Monitoring", d1u_choose_clean:"Clean up leftover files (with storage report)", d1u_choose_cancel:"Cancel", d1u_back:"Back to Previous", d1u_back_lvl:"Back",
     clean_title:"Clean up leftover files", clean_confirm:"Confirm cleanup of invalid files and orphan remnants after deletion? This action cannot be undone.", clean_ok:"Confirm Clean", clean_cancel:"Cancel", clean_success:"Cleanup completed", clean_result:"Scanned {total} R2 objects, found {orphans} orphan files, deleted {deleted}, skipped {skipped} unmanaged files.", clean_no_orphans:"No orphan files found.", clean_forbidden:"Only Tom can use this feature.", clean_error:"Cleanup request failed:", clean_report_title:"Cleanup Report", clean_report_summary:"Deleted {deleted} junk file(s) (found {total} orphan file(s) in total).", clean_report_where:"Deleted location (relative path)", clean_report_close:"Close", clean_report_empty:"No junk files to delete; the directory is already clean.", clean_report_more:"(showing first 50; total {total})", clean_storage_title:"Tencent Cloud Storage", clean_storage_summary:"Total {total}, Used {used} ({usedPct}), Free {free} ({freePct})", clean_storage_won:"WON attachments", clean_storage_crm:"CRM attachments", clean_storage_lost:"LOST attachments", clean_storage_vault:"Vault files", clean_storage_snapshots:"Data snapshots", clean_storage_other:"Other", clean_storage_free:"Free space", clean_storage_loading:"Counting Tencent Cloud storage…", clean_storage_error:"Storage count failed: ",
-    nav: { dashboard:"Dashboard", crm:"Potential Projects", won:"Won Projects", archive:"Project Archive", lost:"Failed Projects", approvals:"Approvals", users:"User & Authorization", commission:"Personal Commission", crm_group:"Sales Management CRM", crm_group_exit:"Exit Sales Management CRM", parts_inventory:"Spare Parts Inventory", after_sales:"After-sales Service", install:"Installation Management", install_exit:"Exit Installation Management", install_ph:"Under development, coming soon", install_tab_board:"Installation Progress Dashboard", install_tab_detail:"Installation Detail Management", install_tab_files:"Project Documents", install_tab_shared:"Installation Shared Files", lang:"Lang", logout:"Logout", role_admin:"(admin)", export_pdf:"Export PDF", fit:"Fit", fit_exit:"100%", fit_tip:"Fit table to screen width; double-tap the table or tap again to restore", inst_proj_back:"Back to List", inst_proj_install:"Installation", inst_proj_ph:"Under development, coming soon", inst_proj_tab_zone:"Farm Buildings & Zones", inst_proj_tab_ship:"Shipping & Receiving Plan", inst_proj_tab_plan:"Detailed Installation Plan", inst_proj_tab_material:"Material Management", inst_proj_tab_log:"Work Log" },
+    nav: { dashboard:"Dashboard", crm:"Potential Projects", won:"Won Projects", archive:"Project Archive", lost:"Failed Projects", approvals:"Approvals", users:"User & Authorization", commission:"Personal Commission", crm_group:"Sales Management CRM", crm_group_exit:"Exit Sales Management CRM", entry_shade_title:"Select a navigation tab", entry_shade_tip:"Click any tab above to open its module", parts_inventory:"Spare Parts Inventory", after_sales:"After-sales Service", install:"Installation Management", install_exit:"Exit Installation Management", install_ph:"Under development, coming soon", install_tab_board:"Installation Progress Dashboard", install_tab_detail:"Installation Detail Management", install_tab_files:"Project Documents", install_tab_shared:"Installation Shared Files", lang:"Lang", logout:"Logout", role_admin:"(admin)", export_pdf:"Export PDF", fit:"Fit", fit_exit:"100%", fit_tip:"Fit table to screen width; double-tap the table or tap again to restore", inst_proj_back:"Back to List", inst_proj_install:"Installation", inst_proj_ph:"Under development, coming soon", inst_proj_tab_zone:"Farm Buildings & Zones", inst_proj_tab_ship:"Shipping & Receiving Plan", inst_proj_tab_plan:"Detailed Installation Plan", inst_proj_tab_material:"Material Management", inst_proj_tab_log:"Work Log" },
     /* Short labels used on phone landscape so all 6 tabs fit on one row */
     nav_short: { dashboard:"Board", crm:"Potential", won:"Won", archive:"Archive", lost:"Failed", approvals:"Approvals", users:"Users", commission:"Comm", crm_group:"Sales CRM", parts_inventory:"Parts", after_sales:"Service", install:"Install" },
     empty: { dash_title:"Dashboard", dash_sub:"CRM + Won + Failed Analytics", dash_hint:"Analytics panel under development",
@@ -9170,7 +9194,7 @@ crm_yes:"Yes", crm_no_yes:"No", lostRestore:"Restore to Prospect", lostRestoreTi
     addm_title:"Quản lý phụ lục hợp đồng", addm_action:"Thao tác", addm_date:"Ngày", addm_amt_rmb:"Tiền(RMB)", addm_amt_usd:"Tiền(USD)", addm_amt_vnd:"Tiền(VND)", addm_desc:"Mô tả", addm_file:"Tệp(PDF)", addm_upload_cnt:"Số lần sửa", addm_add:"＋ Thêm phụ lục", addm_save:"Lưu", addm_close:"Đóng", addm_del:"Xóa", addm_clear_desc:"Xóa 3 ngôn ngữ", addm_no_pdf:"Chỉ hỗ trợ PDF", addm_upload_ok:"Tải lên thành công", addm_upload_fail:"Tải lên thất bại", addm_confirm_del:"Xóa phụ lục này?", addm_no_data:"Chưa có phụ lục", addm_save_first:"Vui lòng lưu form chính trước", addm_alert_title:"Thông báo", addm_alert_ok:"Đồng ý", addm_count_auto:"(tự động)", addm_view_title:"Xem phụ lục", detail_del:"Xóa",
     d1u_report_title:"Tencent Usage & Monitoring", d1u_title:"Mức sử dụng tài nguyên Tencent Cloud", d1u_plan:"Tencent Cloud Lighthouse", d1u_limit:"Gói lưu lượng: {limit} GB", d1u_used:"Lưu lượng đã dùng", d1u_remain:"Lưu lượng còn lại", d1u_pct:"Tỷ lệ", d1u_written:"Đĩa đã dùng", d1u_date:"Cập nhật", d1u_refresh:"Làm mới", d1u_loading:"Đang tải dữ liệu Tencent…", d1u_unavailable:"Không lấy được dữ liệu Tencent (chưa cấu hình khóa hoặc lỗi API)", d1u_locked:"Đã đạt 95% giới hạn: người dùng khác bị chặn, chỉ quản trị viên", d1u_normal:"Mức sử dụng bình thường", d1u_cleanup_btn:"Dọn dẹp file thừa", d1u_close:"Đóng", d1u_choose_title:"Tencent Usage & Monitoring", d1u_choose_usage:"Xem mức sử dụng & giám sát", d1u_choose_clean:"Dọn dẹp file thừa (kèm báo cáo dung lượng)", d1u_choose_cancel:"Hủy", d1u_back:"Quay lại trang trước", d1u_back_lvl:"Quay lại",
     clean_title:"Dọn dẹp file thừa", clean_confirm:"Xác nhận xóa file không hợp lệ và file thừa còn sót sau khi xóa? Thao tác này không thể hoàn tác.", clean_ok:"Xác nhận xóa", clean_cancel:"Hủy", clean_success:"Dọn dẹp hoàn tất", clean_result:"Đã quét {total} đối tượng R2, tìm thấy {orphans} file thừa, đã xóa {deleted}, bỏ qua {skipped} file không được quản lý.", clean_no_orphans:"Không tìm thấy file thừa.", clean_forbidden:"Chỉ Tom mới có thể sử dụng tính năng này.", clean_error:"Yêu cầu dọn dẹp thất bại:", clean_report_title:"Báo cáo dọn dẹp", clean_report_summary:"Đã xóa {deleted} file rác (tìm thấy tổng cộng {total} file thừa).", clean_report_where:"Vị trí đã xóa (đường dẫn tương đối)", clean_report_close:"Đóng", clean_report_empty:"Không tìm thấy file rác để xóa; thư mục đã sạch.", clean_report_more:"(chỉ hiển thị 50 đầu; tổng {total})", clean_storage_title:"Dung lượng Tencent Cloud", clean_storage_summary:"Tổng {total}, Đã dùng {used} ({usedPct}), Còn trống {free} ({freePct})", clean_storage_won:"Tệp đính kèm WON", clean_storage_crm:"Tệp đính kèm CRM", clean_storage_lost:"Tệp đính kèm LOST", clean_storage_vault:"Tệp Vault", clean_storage_snapshots:"Snapshot dữ liệu", clean_storage_other:"Khác", clean_storage_free:"Còn trống", clean_storage_loading:"Đang thống kê dung lượng Tencent Cloud…", clean_storage_error:"Thống kê thất bại: ",
-    nav: { dashboard:"Bảng điều khiển", crm:"Dự án tiềm năng", won:"Dự án Thắng", archive:"Lưu trữ dự án", lost:"Dự án thất bại", approvals:"Phê duyệt", users:"Người dùng & Ủy quyền", commission:"Hoa Hồng Cá Nhân", crm_group:"Quản lý bán hàng CRM", crm_group_exit:"Thoát quản lý bán hàng CRM", parts_inventory:"Quản lý kho phụ tùng", after_sales:"Dịch vụ hậu mãi", install:"Quản lý lắp đặt", install_exit:"Thoát quản lý lắp đặt", install_ph:"Đang phát triển, vui lòng chờ", install_tab_board:"Bảng tiến độ lắp đặt", install_tab_detail:"Quản lý chi tiết lắp đặt", install_tab_files:"Tài liệu riêng dự án", install_tab_shared:"Tài liệu chia sẻ lắp đặt", lang:"Ngôn ngữ", logout:"Đăng xuất", role_admin:"(quản trị)", export_pdf:"Xuất PDF", fit:"Vừa", fit_exit:"100%", fit_tip:"Thu nhỏ bảng vừa màn hình; nhấn đúp vào bảng để trở lại", inst_proj_back:"Về danh sách", inst_proj_install:"Lắp đặt", inst_proj_ph:"Đang phát triển, vui lòng chờ", inst_proj_tab_zone:"Số chuồng trang trại & Khu vực", inst_proj_tab_ship:"Kế hoạch gửi hàng & nhận hàng", inst_proj_tab_plan:"Kế hoạch lắp đặt chi tiết", inst_proj_tab_material:"Quản lý vật tư", inst_proj_tab_log:"Nhật ký công việc" },
+    nav: { dashboard:"Bảng điều khiển", crm:"Dự án tiềm năng", won:"Dự án Thắng", archive:"Lưu trữ dự án", lost:"Dự án thất bại", approvals:"Phê duyệt", users:"Người dùng & Ủy quyền", commission:"Hoa Hồng Cá Nhân", crm_group:"Quản lý bán hàng CRM", crm_group_exit:"Thoát quản lý bán hàng CRM", entry_shade_title:"Vui lòng chọn tab điều hướng", entry_shade_tip:"Nhấn bất kỳ tab nào ở trên để mở chức năng", parts_inventory:"Quản lý kho phụ tùng", after_sales:"Dịch vụ hậu mãi", install:"Quản lý lắp đặt", install_exit:"Thoát quản lý lắp đặt", install_ph:"Đang phát triển, vui lòng chờ", install_tab_board:"Bảng tiến độ lắp đặt", install_tab_detail:"Quản lý chi tiết lắp đặt", install_tab_files:"Tài liệu riêng dự án", install_tab_shared:"Tài liệu chia sẻ lắp đặt", lang:"Ngôn ngữ", logout:"Đăng xuất", role_admin:"(quản trị)", export_pdf:"Xuất PDF", fit:"Vừa", fit_exit:"100%", fit_tip:"Thu nhỏ bảng vừa màn hình; nhấn đúp vào bảng để trở lại", inst_proj_back:"Về danh sách", inst_proj_install:"Lắp đặt", inst_proj_ph:"Đang phát triển, vui lòng chờ", inst_proj_tab_zone:"Số chuồng trang trại & Khu vực", inst_proj_tab_ship:"Kế hoạch gửi hàng & nhận hàng", inst_proj_tab_plan:"Kế hoạch lắp đặt chi tiết", inst_proj_tab_material:"Quản lý vật tư", inst_proj_tab_log:"Nhật ký công việc" },
     /* Nhãn ngắn dùng cho màn hình ngang để 6 tab vừa một hàng */
     nav_short: { dashboard:"Tổng quan", crm:"Tiềm năng", won:"Thắng", archive:"Lưu trữ", lost:"Thất bại", approvals:"Phê duyệt", users:"Người dùng", commission:"HH", crm_group:"BH CRM", parts_inventory:"Phụ tùng", after_sales:"Hậu mãi", install:"Lắp đặt" },
     empty: { dash_title:"Bảng điều khiển", dash_sub:"Phân tích CRM + Thắng + Thất bại", dash_hint:"Bảng phân tích đang phát triển",
@@ -11739,6 +11763,11 @@ function applyTopbarLang() {
     var ee = document.getElementById(evid);
     if (ee && nav[extraViewTxt[evid]]) ee.textContent = nav[extraViewTxt[evid]];
   }
+  // ★ENTRY-SHADE-20261130★ 遮光罩文案随语言刷新
+  var est = document.getElementById('entryShadeTitle');
+  var esp = document.getElementById('entryShadeTip');
+  if (est && nav.entry_shade_title) est.textContent = nav.entry_shade_title;
+  if (esp && nav.entry_shade_tip) esp.textContent = nav.entry_shade_tip;
   var lbl = document.querySelector('.lang-switch-label');
   if (lbl && nav.lang) lbl.textContent = nav.lang + ':';
   var lg = el('tbLogout');
@@ -17745,7 +17774,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-11-27-Z336";  // 版本标记：Z336 = 分组领航顶栏改为深橙色（含销售管理CRM与安装管理）；Z335 = 修复新领航标签三语映射/宽度/间距
+const PERM_BUILD = "build 2026-11-30-Z337";  // 版本标记：Z337 = 登录遮光罩（点击领航标签后才显示内容）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -26274,10 +26303,36 @@ function hideMainContent() {
   var instOv = document.getElementById('installOverlay');
   if (instOv) { instOv.classList.remove('show'); instOv.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('install-open');
+  hideEntryShade();
   // ★CRM-GROUP-20261127★ 回到登录页时收起项目管理CRM覆盖层（session 记忆保留到显式退出）
   var crmOv = document.getElementById('crmGroupOverlay');
   if (crmOv) { crmOv.classList.remove('show'); crmOv.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('crmgroup-open');
+}
+/* ===== ★ENTRY-SHADE-20261130★ 登录后遮光罩：点击领航标签才揭开主内容 ===== */
+function entryShadeEl() { return document.getElementById('entryShade'); }
+function showEntryShade() {
+  var s = entryShadeEl();
+  if (!s) return;
+  s.classList.add('show');
+  s.setAttribute('aria-hidden', 'false');
+}
+function hideEntryShade() {
+  var s = entryShadeEl();
+  if (!s) return;
+  s.classList.remove('show');
+  s.setAttribute('aria-hidden', 'true');
+}
+function bindEntryShadeClicks() {
+  if (window.__entryShadeBound) return;
+  window.__entryShadeBound = true;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#tbMenu .tb-item') || t.closest('#instTabs .inst-tab') || t.closest('#crmGroupTabs .inst-tab')) {
+      hideEntryShade();
+    }
+  }, true);
 }
 function showMainContent() {
   var top = document.getElementById('topbar');
@@ -26285,6 +26340,9 @@ function showMainContent() {
   if (top) top.classList.remove('hidden');
   if (app) app.classList.remove('hidden');
   if (typeof applyTopbarLang === 'function') applyTopbarLang();
+  // ★ENTRY-SHADE-20261130★ 每次进入主界面先盖上遮光罩，等用户点领航标签再揭开
+  showEntryShade();
+  bindEntryShadeClicks();
   if (typeof applyEmptyLang === 'function') applyEmptyLang();
   if (typeof applyApprovalsLang === 'function') applyApprovalsLang();
   if (typeof updateLangSwitchUI === 'function') updateLangSwitchUI();
