@@ -17779,7 +17779,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-11-30-Z338";  // 版本标记：Z338 = 模态框打开时锁定分组内小领航标签，关闭后解锁
+const PERM_BUILD = "build 2026-12-02-Z339";  // 版本标记：Z339 = 安装管理日历假日图例默认收起，进入时重置
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -26390,6 +26390,8 @@ function openInstallMgmt() {
   document.body.classList.add('install-open');
   try { sessionStorage.setItem(INSTALL_SESSION_KEY, '1'); } catch (e) {}
   if (typeof applyInstallLang === 'function') applyInstallLang();
+  // ★INSTALL-CAL-DEFAULT-COLLAPSE-20261202★ 每次进入安装管理，假日图例恢复默认收起
+  IB_HOL_EXPANDED = false;
   if (typeof ibBoot === 'function') ibBoot();
   // ★INST-TABS-20261125★ 恢复上次停留的领航标签（默认「安装项目进度看板」）
   try {
@@ -27365,11 +27367,12 @@ function ibRenderCal() {
   html += '<div class="ib-hol-legend-wrap' + (IB_HOL_EXPANDED ? '' : ' collapsed') + '" id="ibHolLegendWrap"><div class="ib-hol-legend">' + yearHols.map(function (h) {
     return '<span class="ib-hol-chip"><i style="background:' + h.color + '"></i>' + escBd(ibHolName(h)) + ' ' +
       (h.days || 1) + ibL('天', 'd', 'ngày') + '</span>';
-  }).join('') + '</div></div>';
+  }).join('') + '</div>';
   html += '<div class="ib-cal-legend"><span class="ib-leg-vn"></span>' + ibL('越南', 'Vietnam', 'Việt Nam') +
     '　<span class="ib-leg-cn"></span>' + ibL('中国', 'China', 'Trung Quốc') + '</div>';
   html += ibNextLine('ib-leg-vn', 'vn', ibNextHoliday('vn'));
   html += ibNextLine('ib-leg-cn', 'cn', ibNextHoliday('cn'));
+  html += '</div>';
   body.innerHTML = html;
 }
 /* ★INSTALL-BOARD-DATA-20261124★ 看板数据取自本系统签约项目 /api/won-projects：
