@@ -2969,6 +2969,7 @@ function _ovLoadChartLib(cb){
   .inst-proj-name { font-size: 14px; font-weight: 700; color: #173a66; line-height: 1.35; margin-bottom: 8px; overflow-wrap: anywhere; }
   .inst-proj-contract { display: inline-block; background: #eaf7e3; border: 1px solid #b9e0a8; color: #2c6b28; border-radius: 10px; font-size: 11px; padding: 2px 8px; margin-bottom: 10px; }
   .inst-proj-stat { font-size: 12px; color: #4a5d75; line-height: 1.6; }
+.inst-proj-bu { font-size: 13px; font-weight: 700; }
   .inst-empty { color: #8fa6c0; font-size: 13px; padding: 24px 0; }
   /* ★INSTALL-PROJ-DETAIL-20261125★ 点击项目卡片进入的具体安装详情 */
   .ib-proj-detail { max-width:1180px; margin:0 auto; text-align:left; }
@@ -17779,7 +17780,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z341";  // 版本标记：Z341 = 项目专属资料卡片增加签约项目业务单元
+const PERM_BUILD = "build 2026-12-03-Z342";  // 版本标记：Z342 = 项目卡片业务单元着色加粗 + 系统性设备按业务单元统计数量
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -20523,6 +20524,14 @@ function buDisplay(v){
   var t=(typeof I18N!=='undefined'&&I18N[CUR_LANG])?I18N[CUR_LANG]:{};
   var m={pig_farm:'bu_pig_farm',broiler_farm:'bu_broiler_farm',chicken_egg_farm:'bu_chicken_egg_farm',duck_farm:'bu_duck_farm',duck_egg_farm:'bu_duck_egg_farm',others:'bu_others'};
   return (m[v]&&t[m[v]])?t[m[v]]:String(v);
+}
+// ★PROJECT-CARD-BU-COLOR-20261203★ 相同业务单元固定同一颜色，便于在项目卡片快速区分
+function buColor(v){
+  var m={pig_farm:'#8e44ad',broiler_farm:'#e67e22',chicken_egg_farm:'#16a085',duck_farm:'#2980b9',duck_egg_farm:'#c0392b',others:'#7f8c8d'};
+  if (m[v]) return m[v];
+  var s=String(v||'other'), h=0;
+  for (var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%360;
+  return 'hsl(' + h + ',62%,42%)';
 }
 function frDisplay(v){
   if(!v) return '—';
@@ -27485,10 +27494,32 @@ function ibRenderDetailProjects() {
     return list.filter(function (p) { return String(p.sales_product || '').toUpperCase() === code; }).length;
   };
   var _nS = _cnt('SYSTEM'), _nP = _cnt('PART'), _nV = _cnt('SERVICE');
+  // ★PROJECT-CARD-BU-COUNT-20261203★ 系统性设备按业务单元分列数量（与签约项目一一对应）
+  var _sysBu = {};
+  list.forEach(function (p) {
+    if (String(p.sales_product || '').toUpperCase() !== 'SYSTEM') return;
+    var k = p.bu || p.doc_remark || '__none__';
+    _sysBu[k] = (_sysBu[k] || 0) + 1;
+  });
+  var _buCountTxt = function (label, n) {
+    return (CUR_LANG === 'zh') ? (label + ' ' + n + '个') : (label + ' ' + n);
+  };
+  var _buParts = [];
+  ['pig_farm','broiler_farm','chicken_egg_farm','duck_farm','duck_egg_farm','others'].forEach(function (k) {
+    if (!_sysBu[k]) return;
+    _buParts.push(_buCountTxt(buDisplay(k), _sysBu[k]));
+    delete _sysBu[k];
+  });
+  Object.keys(_sysBu).forEach(function (k) {
+    _buParts.push(_buCountTxt(k === '__none__' ? '—' : buDisplay(k), _sysBu[k]));
+  });
+  var _buDetail = _buParts.length
+    ? ibL('业务单元：', 'BU: ', 'Đơn vị kinh doanh: ') + _buParts.join(ibL('、', ', ', ', '))
+    : '';
   var _sumText = ibL(
-    '总计：' + list.length + ' 项目（系统性设备项目：' + _nS + '个、零配件项目：' + _nP + '个、纯服务性项目：' + _nV + '个）',
-    'Total: ' + list.length + ' projects (System equipment: ' + _nS + ', Spare parts: ' + _nP + ', Pure service: ' + _nV + ')',
-    'Tổng: ' + list.length + ' dự án (Thiết bị hệ thống: ' + _nS + ', Phụ tùng: ' + _nP + ', Dịch vụ thuần: ' + _nV + ')'
+    '总计：' + list.length + ' 项目（系统性设备项目：' + _nS + '个' + (_buDetail ? '〔' + _buDetail + '〕' : '') + '、零配件项目：' + _nP + '个、纯服务性项目：' + _nV + '个）',
+    'Total: ' + list.length + ' projects (System equipment: ' + _nS + (_buDetail ? ' [' + _buDetail + ']' : '') + ', Spare parts: ' + _nP + ', Pure service: ' + _nV + ')',
+    'Tổng: ' + list.length + ' dự án (Thiết bị hệ thống: ' + _nS + (_buDetail ? ' [' + _buDetail + ']' : '') + ', Phụ tùng: ' + _nP + ', Dịch vụ thuần: ' + _nV + ')'
   );
   ['instProjSummary', 'instFilesProjSummary'].forEach(function (id) {
     var e = document.getElementById(id);
@@ -27527,7 +27558,8 @@ function ibRenderDetailProjects() {
       '<div class="inst-proj-name">' + nm + ' · ' + prov + '</div>' +
       '<span class="inst-proj-contract">' + d.contractNo + ' ' + (cno || '—') + '</span>' +
       '<div class="inst-proj-stat">' + ibL('销售产品', 'Sales Product', 'Sản phẩm bán') + '：' + sp + '</div>' +
-      '<div class="inst-proj-stat">' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' + buTxt + '</div>' +
+      '<div class="inst-proj-stat">' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' +
+        '<span class="inst-proj-bu" style="color:' + (typeof buColor === 'function' ? buColor(buRaw) : '#7f8c8d') + '">' + buTxt + '</span></div>' +
       '<div class="inst-proj-stat">' + ibL('房舍数量', 'House count', 'Số chuồng') + '：' + (st.houses || 0) +
         ' ' + ibL('栋', 'buildings', 'tòa') + '</div>' +
       '<div class="inst-proj-stat">' + ibL('安装分区', 'Installation zone', 'Khu lắp đặt') + '：' + zoneTxt + '</div>' +
