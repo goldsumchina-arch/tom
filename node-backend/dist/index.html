@@ -3001,8 +3001,14 @@ function _ovLoadChartLib(cb){
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
   .ib-house-op { display:inline-flex; gap:4px; }
-  .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:6px; padding:2px 6px; font-size:11px; cursor:pointer; }
+  .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:6px; padding:1px 4px; font-size:10px; cursor:pointer; }
   .ib-house-op button:hover { border-color:#e53935; color:#e53935; }
+  .ib-house-table tr.ib-house-group-first > td { border-top:3px solid #000; }
+  .ib-house-table tr.ib-house-group-last > td { border-bottom:3px solid #000; }
+  .ib-house-table tr.ib-house-group-first > td[rowspan] { border-bottom:3px solid #000; }
+  .ib-house-table tr.ib-house-group > td:first-child { border-left:3px solid #000; }
+  .ib-house-table tr.ib-house-group > td:last-child { border-right:3px solid #000; }
+  .ib-house-locked { color:transparent !important; background:#fff; }
   .ib-house-detail td { background:#fffdf5; text-align:left; }
   .ib-house-detail input { max-width:70%; }
   /* ★INST-LIB-PORT-20261125★ 项目专属资料文件管理器（完整模拟 choice-lite 独立项目资料） */
@@ -17806,7 +17812,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z346";  // 版本标记：Z346 = 修复房舍表格按钮状态重置/折叠列错位，去掉导出按钮
+const PERM_BUILD = "build 2026-12-03-Z347";  // 版本标记：Z347 = 房舍表同组 rowspan 合并/按组编号/分组黑框/两位小数千分位/操作列 142px
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28220,16 +28226,55 @@ function ibHouseNewRow(group) {
   return { group:group || ibHouseNextGroup(), houseType:'', houseNo:'', units:'', length:'', width:'',
     height:'', buildings:'', note:'' };
 }
+function ibHouseRowKey(r) {
+  return [r.houseType, r.houseNo, r.units, r.length, r.width, r.height, r.buildings].join('|');
+}
 function ibHouseNormRows(rows) {
   IB_HOUSE_GROUP_SEQ = 0;
   if (!Array.isArray(rows) || !rows.length) return [ibHouseNewRow()];
+  var lastKey = null, gid = '';
   return rows.map(function (r, i) {
     r = r || {};
-    return { group:String(r.group || ('g' + (i + 1))), houseType:String(r.houseType || ''),
-      houseNo:String(r.houseNo || ''), units:String(r.units || ''), length:String(r.length || ''),
-      width:String(r.width || ''), height:String(r.height || ''), buildings:String(r.buildings || ''),
-      note:String(r.note || '') };
+    var o = { houseType:String(r.houseType || ''), houseNo:String(r.houseNo || ''), units:String(r.units || ''),
+      length:String(r.length || ''), width:String(r.width || ''), height:String(r.height || ''),
+      buildings:String(r.buildings || ''), note:String(r.note || '') };
+    var k = ibHouseRowKey(o);
+    if (i === 0 || k !== lastKey) { gid = ibHouseNextGroup(); lastKey = k; }
+    o.group = gid;
+    return o;
   });
+}
+function ibHouseNumRaw(v) {
+  var raw = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.]/g, '');
+  var d = raw.indexOf('.');
+  if (d >= 0) raw = raw.slice(0, d) + '.' + raw.slice(d + 1).replace(/\./g, '').slice(0, 2);
+  return raw;
+}
+function ibHouseNumFmt(v) {
+  var raw = ibHouseNumRaw(v);
+  if (raw === '') return '';
+  var d = raw.indexOf('.'), ip = d >= 0 ? raw.slice(0, d) : raw, dp = d >= 0 ? raw.slice(d + 1) : '';
+  ip = ip === '' ? '0' : ip;
+  ip = parseInt(ip, 10).toLocaleString('en-US');
+  dp = dp.slice(0, 2); dp = dp.length === 1 ? dp + '0' : (dp || '00');
+  return ip + '.' + dp;
+}
+function ibHouseNumSanitize(inp) { inp.value = ibHouseNumRaw(inp.value); }
+function ibHouseNumChange(inp, i, f) {
+  ibHouseField(i, f, ibHouseNumFmt(inp.value));
+  inp.value = IB_HOUSE_ROWS[i] ? IB_HOUSE_ROWS[i][f] : '';
+}
+function ibHouseGroupInfo() {
+  var groups = [], last = null;
+  IB_HOUSE_ROWS.forEach(function (r, i) {
+    var g = String(r.group || '0');
+    if (!last || last.group !== g) {
+      last = { group:g, rows:[], displayNo:groups.length + 1 };
+      groups.push(last);
+    }
+    last.rows.push({ i:i, row:r });
+  });
+  return groups;
 }
 function ibHouseCurrentBu() {
   var p = IB_CUR_DETAIL_PROJ;
@@ -28277,11 +28322,15 @@ function ibHouseTypeOptions(cur) {
   if (cur && !found) h += '<option value="' + escBd(cur) + '" selected>' + escBd(cur) + '</option>';
   return h;
 }
-function ibHouseInp(i, f, v) {
-  return '<input value="' + escBd(String(v || '')) + '" onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)">';
+function ibHouseInp(i, f, v, num) {
+  var val = num ? ibHouseNumFmt(v) : String(v || '');
+  var ev = num
+    ? ' oninput="ibHouseNumSanitize(this)" onchange="ibHouseNumChange(this,' + i + ',\'' + f + '\')"'
+    : ' onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)"';
+  return '<input value="' + escBd(val) + '"' + ev + '>';
 }
 function ibHouseColgroupHtml() {
-  var ws = [46,150,110,90,90,90,90,90,54,54,54], h = '<colgroup>';
+  var ws = [46,150,110,90,90,90,90,90,48,47,47], h = '<colgroup>';
   ws.forEach(function (w, i) {
     if (!IB_HOUSE_COLS.info && i >= 4 && i <= 6) return;
     h += '<col style="width:' + w + 'px">';
@@ -28314,20 +28363,30 @@ function ibHouseTableHtml() {
     '<th class="hcell-info">' + t('栋数/整场', 'Buildings/Total', 'Số tòa/toàn trại') + '</th>' +
     '<th class="hcell-ops" colspan="3"></th>' +
     '</tr></thead><tbody>';
-  IB_HOUSE_ROWS.forEach(function (r, i) {
-    h += '<tr>' + '<td>' + (i + 1) + '</td>' +
-      '<td><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
-      '<td>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
-      '<td class="hcell-info">' + ibHouseInp(i, 'units', r.units) + '</td>' +
-      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'length', r.length) + '</td>' +
-      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'width', r.width) + '</td>' +
-      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'height', r.height) + '</td>' +
-      '<td class="hcell-info">' + ibHouseInp(i, 'buildings', r.buildings) + '</td>' +
-      '<td class="hcell-ops"><span class="ib-house-op">' +
+  ibHouseGroupInfo().forEach(function (g) {
+    var size = g.rows.length;
+    g.rows.forEach(function (item, ri) {
+      var i = item.i, r = item.row;
+      var first = ri === 0, last = ri === size - 1;
+      var rs = ' rowspan="' + size + '"';
+      h += '<tr class="ib-house-group' + (first ? ' ib-house-group-first' : '') +
+        (last ? ' ib-house-group-last' : '') + '" data-group="' + escBd(g.group) + '">';
+      if (first) {
+        h += '<td' + rs + '>' + g.displayNo + '</td>' +
+          '<td' + rs + '><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
+          '<td' + rs + '>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
+          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'units', r.units, true) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'length', r.length, true) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'width', r.width, true) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'height', r.height, true) + '</td>' +
+          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'buildings', r.buildings, true) + '</td>';
+      }
+      h += '<td class="hcell-ops" colspan="3"><span class="ib-house-op">' +
         '<button onclick="ibHouseCopy(' + i + ')" title="' + t('复制', 'Copy', 'Sao chép') + '">⧉</button>' +
         '<button onclick="ibHouseMerge(' + i + ')" title="' + t('合并', 'Merge', 'Gộp') + '">▦</button>' +
         '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '"' + (i === 0 ? ' disabled' : '') + '>🗑</button>' +
-      '</span></td></tr>';
+        '</span></td></tr>';
+    });
   });
   return h + '</tbody></table></div>';
 }
