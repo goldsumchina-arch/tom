@@ -2985,6 +2985,25 @@ function _ovLoadChartLib(cb){
   .ib-pd-ph { color:#8fa6c0; font-size:13px; line-height:1.9; }
   .ib-pd-info { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
   .ib-pd-info div { background:#fff; border:1px solid #e8eef5; border-radius:8px; padding:10px 12px; font-size:12px; color:#4a5d75; }
+  /* ★INSTALL-HOUSE-ENTRY-20261203★ 农场体系分区房舍录入表（独立实现，不触碰生产规格表锁） */
+  .ib-house-wrap { margin-top:16px; }
+  .ib-house-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 8px; }
+  .ib-house-btn { border:1px solid #d9e2ec; background:#fff; color:#3b5876; font-size:12px; font-weight:600; padding:6px 12px; border-radius:14px; cursor:pointer; }
+  .ib-house-btn:hover { border-color:#e53935; color:#e53935; }
+  .ib-house-btn.primary { background:#e53935; border-color:#e53935; color:#fff; }
+  .ib-house-btn.primary:hover { background:#c62828; color:#fff; }
+  .ib-house-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+  .ib-house-table th, .ib-house-table td { border:1px solid #d9e2ec; padding:4px; text-align:center; word-break:break-word; }
+  .ib-house-table thead tr:first-child th { background:#e53935; color:#fff; font-weight:700; }
+  .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
+  .ib-house-table input, .ib-house-table select { width:100%; box-sizing:border-box; border:1px solid #d9e2ec; border-radius:4px; padding:3px; font-size:12px; }
+  .ib-house-table.hide-info .hcell-info, .ib-house-table.hide-ops .hcell-ops { display:none; }
+  .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
+  .ib-house-op { display:inline-flex; gap:4px; }
+  .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:6px; padding:2px 6px; font-size:11px; cursor:pointer; }
+  .ib-house-op button:hover { border-color:#e53935; color:#e53935; }
+  .ib-house-detail td { background:#fffdf5; text-align:left; }
+  .ib-house-detail input { max-width:70%; }
   /* ★INST-LIB-PORT-20261125★ 项目专属资料文件管理器（完整模拟 choice-lite 独立项目资料） */
   .ib-lib { max-width:1180px; margin:0 auto; text-align:left; }
   .ib-lib-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -7321,8 +7340,10 @@ var I18N = {
     bu_pig_farm:"猪场",
     bu_broiler_farm:"肉鸡场",
     bu_chicken_egg_farm:"蛋鸡场",
+    bu_breeder_farm:"种鸡场",
     bu_duck_farm:"肉鸭场",
     bu_duck_egg_farm:"蛋鸭场",
+    bu_breeder_duck_farm:"种鸭场",
     bu_others:"其他",
     addm_title:"补充协议管理", addm_action:"操作", addm_date:"日期",
     addm_amt_rmb:"金额(RMB)", addm_amt_usd:"金额(USD)", addm_amt_vnd:"金额(VND)",
@@ -8120,8 +8141,10 @@ crm_yes:"是", crm_no_yes:"否", lostRestore:"转回至潜在项目", lostRestor
     bu_pig_farm:"Pig Farm",
     bu_broiler_farm:"Broiler Farm",
     bu_chicken_egg_farm:"Chicken Egg Farm",
+    bu_breeder_farm:"Breeder Farm",
     bu_duck_farm:"Duck Farm",
     bu_duck_egg_farm:"Duck Egg Farm",
+    bu_breeder_duck_farm:"Breeder Duck Farm",
     bu_others:"Others",
     addm_title:"Addendum Management", addm_action:"Action", addm_date:"Date",
     addm_amt_rmb:"Amt RMB", addm_amt_usd:"Amt USD", addm_amt_vnd:"Amt VND",
@@ -8922,8 +8945,10 @@ crm_yes:"Yes", crm_no_yes:"No", lostRestore:"Restore to Prospect", lostRestoreTi
     bu_pig_farm:"Trại lợn",
     bu_broiler_farm:"Trại gà thịt",
     bu_chicken_egg_farm:"Trại gà đẻ",
+    bu_breeder_farm:"Trại gà giống",
     bu_duck_farm:"Trại vịt thịt",
     bu_duck_egg_farm:"Trại vịt đẻ",
+    bu_breeder_duck_farm:"Trại vịt giống",
     bu_others:"Khác",
     addm_title:"Quản lý phụ lục HĐ", addm_action:"Thao tác", addm_date:"Ngày",
     addm_amt_rmb:"Tiền RMB", addm_amt_usd:"Tiền USD", addm_amt_vnd:"Tiền VND",
@@ -17780,7 +17805,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z343";  // 版本标记：Z343 = 安装详情标题与信息栏显示业务单元
+const PERM_BUILD = "build 2026-12-03-Z344";  // 版本标记：Z344 = 农场体系分区新增按业务单元联动的房舍录入表
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -20268,7 +20293,7 @@ function provinceOptionsHtml(t, lang){
   return h;
 }
 function buOptionsHtml(t){
-  var ks=[['pig_farm','bu_pig_farm'],['broiler_farm','bu_broiler_farm'],['chicken_egg_farm','bu_chicken_egg_farm'],['duck_farm','bu_duck_farm'],['duck_egg_farm','bu_duck_egg_farm'],['others','bu_others']];
+  var ks=[['pig_farm','bu_pig_farm'],['broiler_farm','bu_broiler_farm'],['chicken_egg_farm','bu_chicken_egg_farm'],['breeder_farm','bu_breeder_farm'],['duck_farm','bu_duck_farm'],['duck_egg_farm','bu_duck_egg_farm'],['breeder_duck_farm','bu_breeder_duck_farm'],['others','bu_others']];
   var h='<option value="">'+(t.bu_placeholder||'—')+'</option>';
   for(var i=0;i<ks.length;i++){ h+='<option value="'+ks[i][0]+'">'+(t[ks[i][1]]||ks[i][0])+'</option>'; }
   return h;
@@ -20522,12 +20547,12 @@ function ensureUsersFresh(maxAgeMs){
 function buDisplay(v){
   if(!v) return '—';
   var t=(typeof I18N!=='undefined'&&I18N[CUR_LANG])?I18N[CUR_LANG]:{};
-  var m={pig_farm:'bu_pig_farm',broiler_farm:'bu_broiler_farm',chicken_egg_farm:'bu_chicken_egg_farm',duck_farm:'bu_duck_farm',duck_egg_farm:'bu_duck_egg_farm',others:'bu_others'};
+  var m={pig_farm:'bu_pig_farm',broiler_farm:'bu_broiler_farm',chicken_egg_farm:'bu_chicken_egg_farm',breeder_farm:'bu_breeder_farm',duck_farm:'bu_duck_farm',duck_egg_farm:'bu_duck_egg_farm',breeder_duck_farm:'bu_breeder_duck_farm',others:'bu_others'};
   return (m[v]&&t[m[v]])?t[m[v]]:String(v);
 }
 // ★PROJECT-CARD-BU-COLOR-20261203★ 相同业务单元固定同一颜色，便于在项目卡片快速区分
 function buColor(v){
-  var m={pig_farm:'#8e44ad',broiler_farm:'#e67e22',chicken_egg_farm:'#16a085',duck_farm:'#2980b9',duck_egg_farm:'#c0392b',others:'#7f8c8d'};
+  var m={pig_farm:'#8e44ad',broiler_farm:'#e67e22',chicken_egg_farm:'#16a085',breeder_farm:'#d35400',duck_farm:'#2980b9',duck_egg_farm:'#c0392b',breeder_duck_farm:'#6c3483',others:'#7f8c8d'};
   if (m[v]) return m[v];
   var s=String(v||'other'), h=0;
   for (var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%360;
@@ -28139,6 +28164,190 @@ function ibSetProjDetailTab(key) {
   ibRenderProjDetailTabs();
   ibRenderProjDetailBody();
 }
+/* ===== ★INSTALL-HOUSE-ENTRY-20261203★ 农场体系分区：按业务单元联动的房舍录入表 =====
+   数据源：/api/install/mgmt 的 data.houseEntries；仅借用 choice-lite 的录入形态，不改其代码。 */
+var IB_BU_HOUSE_TYPES = {
+  pig_farm: [
+    ['育肥舍','Fattening house','Chuồng vỗ béo'], ['分娩舍','Farrowing house','Chuồng đẻ'],
+    ['公猪站','Boar station','Trạm đực giống'], ['配种舍','Mating house','Chuồng phối giống'],
+    ['妊娠舍','Gestation house','Chuồng chứa'], ['保育舍','Nursery house','Chuồng cai sữa'],
+    ['后备舍','Replacement house','Chuồng heo hậu bị'], ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  broiler_farm: [
+    ['育雏舍','Brooding house','Chuồng úm gà'], ['肉鸡舍','Broiler house','Chuồng gà thịt'],
+    ['生长肥育舍','Growing-finishing house','Chuồng gà vỗ béo'], ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  chicken_egg_farm: [
+    ['育雏舍','Brooding house','Chuồng úm gà'], ['育成舍','Rearing house','Chuồng gà dò'],
+    ['后备鸡舍','Replacement house','Chuồng gà thay thế'], ['青年鸡舍','Grower house','Chuồng gà tơ'],
+    ['产蛋鸡舍','Laying house','Chuồng gà đẻ'], ['蛋鸡舍','Layer house','Chuồng gà đẻ'],
+    ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  breeder_farm: [
+    ['育雏舍','Brooding house','Chuồng úm gà'], ['育成舍','Rearing house','Chuồng gà dò'],
+    ['后备种鸡舍','Replacement breeder house','Chuồng gà giống thay thế'], ['种母鸡舍','Breeder hen house','Chuồng gà mái giống'],
+    ['种公鸡舍','Breeder rooster house','Chuồng gà trống giống'], ['配种舍','Mating house','Chuồng phối giống'],
+    ['人工授精舍','Artificial insemination house','Khu thụ tinh nhân tạo'], ['孵化室','Hatchery','Trại ấp trứng'],
+    ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  duck_farm: [
+    ['育雏舍','Brooding house','Chuồng úm vịt'], ['肉鸭舍','Broiler duck house','Chuồng vịt thịt'],
+    ['生长肥育舍','Duck grow-finishing house','Chuồng vịt vỗ béo'], ['戏水池','Duck pond','Ao tắm'],
+    ['运动场','Run area','Sân chơi cho vịt'], ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  duck_egg_farm: [
+    ['育雏舍','Brooding house','Chuồng úm vịt'], ['育成舍','Rearing house','Chuồng vịt dò'],
+    ['后备鸭舍','Replacement house','Chuồng vịt thay thế'], ['青年鸭舍','Grower house','Chuồng vịt tơ'],
+    ['产蛋鸭舍','Laying duck house','Chuồng vịt đẻ'], ['戏水池','Duck pond','Ao tắm'],
+    ['运动场','Run area','Sân chơi cho vịt'], ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  breeder_duck_farm: [
+    ['育雏舍','Brooding house','Chuồng úm vịt'], ['育成舍','Rearing house','Chuồng vịt dò'],
+    ['后备种鸭舍','Replacement breeder house','Chuồng vịt giống thay thế'], ['种母鸭舍','Breeder duck hen house','Chuồng vịt mái giống'],
+    ['种公鸭舍','Breeder duck drake house','Chuồng vịt trống giống'], ['配种舍','Mating house','Chuồng phối giống'],
+    ['人工授精舍','Artificial insemination house','Khu thụ tinh nhân tạo'], ['戏水池','Duck pond','Ao tắm'],
+    ['运动场','Run area','Sân chơi cho vịt'], ['孵化室','Hatchery','Trại ấp trứng'],
+    ['隔离舍','Isolation house','Chuồng cách ly']
+  ],
+  others: [['其他房舍','Other house','Chuồng khác'], ['隔离舍','Isolation house','Chuồng cách ly']]
+};
+var IB_HOUSE_ROWS = [], IB_HOUSE_COLS = { info:true, ops:true };
+function ibHouseNewRow() {
+  return { houseType:'', houseNo:'', units:'', length:'', width:'', height:'', buildings:'', note:'', _detail:false };
+}
+function ibHouseNormRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return [ibHouseNewRow()];
+  return rows.map(function (r) {
+    r = r || {};
+    return { houseType:String(r.houseType || ''), houseNo:String(r.houseNo || ''),
+      units:String(r.units || ''), length:String(r.length || ''), width:String(r.width || ''),
+      height:String(r.height || ''), buildings:String(r.buildings || ''), note:String(r.note || ''),
+      _detail:!!r._detail };
+  });
+}
+function ibHouseCurrentBu() {
+  var p = IB_CUR_DETAIL_PROJ;
+  return (p && (p.bu || p.doc_remark)) || '';
+}
+function ibHouseField(i, f, v) {
+  if (IB_HOUSE_ROWS[i]) IB_HOUSE_ROWS[i][f] = v;
+}
+function ibHouseAdd() { IB_HOUSE_ROWS.push(ibHouseNewRow()); ibRenderProjDetailBody(); }
+function ibHouseCopy(i) {
+  var r = IB_HOUSE_ROWS[i]; if (!r) return;
+  var c = JSON.parse(JSON.stringify(r)); c._detail = false;
+  IB_HOUSE_ROWS.splice(i + 1, 0, c); ibRenderProjDetailBody();
+}
+function ibHouseDel(i) {
+  if (!IB_HOUSE_ROWS.length) return;
+  IB_HOUSE_ROWS.splice(i, 1);
+  if (!IB_HOUSE_ROWS.length) IB_HOUSE_ROWS.push(ibHouseNewRow());
+  ibRenderProjDetailBody();
+}
+function ibHouseDetail(i) {
+  if (IB_HOUSE_ROWS[i]) { IB_HOUSE_ROWS[i]._detail = !IB_HOUSE_ROWS[i]._detail; ibRenderProjDetailBody(); }
+}
+function ibHouseToggleGroup(k) {
+  if (!IB_HOUSE_COLS.hasOwnProperty(k)) return;
+  IB_HOUSE_COLS[k] = !IB_HOUSE_COLS[k]; ibRenderProjDetailBody();
+}
+function ibHouseTypeOptions(cur) {
+  var list = IB_BU_HOUSE_TYPES[ibHouseCurrentBu()] || IB_BU_HOUSE_TYPES.others;
+  var h = '<option value="">' + ibL('请选择', 'Select', 'Chọn') + '</option>';
+  var found = false;
+  list.forEach(function (x) {
+    var on = (x[0] === cur); if (on) found = true;
+    h += '<option value="' + escBd(x[0]) + '"' + (on ? ' selected' : '') + '>' + escBd(ibL(x[0], x[1], x[2])) + '</option>';
+  });
+  if (cur && !found) h += '<option value="' + escBd(cur) + '" selected>' + escBd(cur) + '</option>';
+  return h;
+}
+function ibHouseInp(i, f, v) {
+  return '<input value="' + escBd(String(v || '')) + '" onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)">';
+}
+function ibHouseTableHtml() {
+  var cls = 'ib-house-table' + (IB_HOUSE_COLS.info ? '' : ' hide-info') + (IB_HOUSE_COLS.ops ? '' : ' hide-ops');
+  var t = function (z, e, v) { return escBd(ibL(z, e, v)); };
+  var tog = function (k, label) {
+    return '<span class="ib-house-col-toggle" onclick="ibHouseToggleGroup(\'' + k + '\')">' +
+      (IB_HOUSE_COLS[k] ? '−' : '+') + '</span>' + label;
+  };
+  var h = '<div class="ib-house-wrap"><div class="ib-house-toolbar">' +
+    '<button class="ib-house-btn" onclick="ibHousePrint()">' + t('打印', 'Print', 'In') + '</button>' +
+    '<button class="ib-house-btn" onclick="ibHouseExport()">' + t('导出 xlsx', 'Export xlsx', 'Xuất xlsx') + '</button>' +
+    '<button class="ib-house-btn" onclick="ibHouseAdd()">+ ' + t('新增行', 'Add row', 'Thêm dòng') + '</button>' +
+    '<button class="ib-house-btn primary" onclick="ibHouseSave()">' + t('保存', 'Save', 'Lưu') + '</button>' +
+    '</div><table class="' + cls + '"><thead><tr>' +
+    '<th rowspan="2">' + t('序号', 'No.', 'STT') + '</th>' +
+    '<th rowspan="2">' + t('房舍', 'House', 'Chuồng') + '</th>' +
+    '<th rowspan="2">' + t('房舍编号', 'House No.', 'Số chuồng') + '</th>' +
+    '<th colspan="5" class="hcell-info">' + tog('info', t('房舍信息', 'House info', 'Thông tin chuồng')) + '</th>' +
+    '<th colspan="3" class="hcell-ops">' + tog('ops', t('操作', 'Action', 'Thao tác')) + '</th>' +
+    '</tr><tr>' +
+    '<th class="hcell-info">' + t('单元/栋', 'Unit/Building', 'Đơn vị/tòa') + '</th>' +
+    '<th class="hcell-info">' + t('长/单元', 'Length/Unit', 'Dài/đơn vị') + '</th>' +
+    '<th class="hcell-info">' + t('宽/单元', 'Width/Unit', 'Rộng/đơn vị') + '</th>' +
+    '<th class="hcell-info">' + t('高/单元', 'Height/Unit', 'Cao/đơn vị') + '</th>' +
+    '<th class="hcell-info">' + t('栋数/整场', 'Buildings/Total', 'Số tòa/toàn trại') + '</th>' +
+    '<th class="hcell-ops">' + t('复制', 'Copy', 'Sao chép') + '</th>' +
+    '<th class="hcell-ops">' + t('明细', 'Detail', 'Chi tiết') + '</th>' +
+    '<th class="hcell-ops">' + t('删除', 'Delete', 'Xóa') + '</th>' +
+    '</tr></thead><tbody>';
+  IB_HOUSE_ROWS.forEach(function (r, i) {
+    h += '<tr>' + '<td>' + (i + 1) + '</td>' +
+      '<td><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
+      '<td>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
+      '<td class="hcell-info">' + ibHouseInp(i, 'units', r.units) + '</td>' +
+      '<td class="hcell-info">' + ibHouseInp(i, 'length', r.length) + '</td>' +
+      '<td class="hcell-info">' + ibHouseInp(i, 'width', r.width) + '</td>' +
+      '<td class="hcell-info">' + ibHouseInp(i, 'height', r.height) + '</td>' +
+      '<td class="hcell-info">' + ibHouseInp(i, 'buildings', r.buildings) + '</td>' +
+      '<td class="hcell-ops"><span class="ib-house-op">' +
+        '<button onclick="ibHouseCopy(' + i + ')" title="' + t('复制', 'Copy', 'Sao chép') + '">⧉</button>' +
+        '<button onclick="ibHouseDetail(' + i + ')" title="' + t('明细', 'Detail', 'Chi tiết') + '">▦</button>' +
+        '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '">×</button>' +
+      '</span></td></tr>';
+    if (r._detail) {
+      h += '<tr class="ib-house-detail"><td colspan="20">' + t('备注', 'Note', 'Ghi chú') + '：' +
+        ibHouseInp(i, 'note', r.note) + '</td></tr>';
+    }
+  });
+  return h + '</tbody></table></div>';
+}
+function ibHouseToast(msg) { if (typeof showToast === 'function') showToast(msg); else alert(msg); }
+function ibHouseSave() {
+  var p = IB_CUR_DETAIL_PROJ; if (!p) return;
+  var rows = IB_HOUSE_ROWS.map(function (r) {
+    return { houseType:r.houseType, houseNo:r.houseNo, units:r.units, length:r.length,
+      width:r.width, height:r.height, buildings:r.buildings, note:r.note };
+  });
+  p.__ibInstall = p.__ibInstall || {}; p.__ibInstall.data = p.__ibInstall.data || {};
+  p.__ibInstall.data.houseEntries = rows;
+  var hdr = (typeof authHeaders === 'function') ? authHeaders({ 'Content-Type':'application/json' }) : { 'Content-Type':'application/json' };
+  fetch('/api/install/mgmt', { method:'PUT', credentials:'include', headers:hdr,
+    body:JSON.stringify({ project_id:String(p.id), data:p.__ibInstall.data }) })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
+    .then(function (j) {
+      if (j && j.item && j.item.data) p.__ibInstall = j.item;
+      ibHouseToast(ibL('房舍录入已保存', 'House entries saved', 'Đã lưu dữ liệu chuồng'));
+    })
+    .catch(function (e) { ibHouseToast(ibL('保存失败：', 'Save failed: ', 'Lưu thất bại: ') + (e && e.message ? e.message : '')); });
+}
+function ibHousePrint() { window.print(); }
+function ibHouseExport() {
+  var aoa = [[ibL('序号','No.','STT'), ibL('房舍','House','Chuồng'), ibL('房舍编号','House No.','Số chuồng'),
+    ibL('单元/栋','Unit/Building','Đơn vị/tòa'), ibL('长/单元','Length/Unit','Dài/đơn vị'),
+    ibL('宽/单元','Width/Unit','Rộng/đơn vị'), ibL('高/单元','Height/Unit','Cao/đơn vị'),
+    ibL('栋数/整场','Buildings/Total','Số tòa/toàn trại'), ibL('备注','Note','Ghi chú')]];
+  IB_HOUSE_ROWS.forEach(function (r, i) {
+    aoa.push([i + 1, r.houseType, r.houseNo, r.units, r.length, r.width, r.height, r.buildings, r.note]);
+  });
+  if (typeof XLSX !== 'undefined' && XLSX.utils && XLSX.writeFile) {
+    var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
+    XLSX.utils.book_append_sheet(wb, ws, ibL('房舍录入','House entries','Dữ liệu chuồng'));
+    XLSX.writeFile(wb, 'house_entries.xlsx');
+  } else { ibHouseToast(ibL('导出组件未加载', 'Export library not loaded', 'Thư viện xuất chưa tải')); }
+}
 function ibRenderProjDetailBody() {
   var el = document.getElementById('ibProjBody');
   if (!el) return;
@@ -28155,6 +28364,7 @@ function ibRenderProjDetailBody() {
     var buRaw1 = p.bu || p.doc_remark || '';
     var buTxt1 = (typeof buDisplay === 'function') ? buDisplay(buRaw1) : (buRaw1 || '—');
     buTxt1 = typeof escBd === 'function' ? escBd(String(buTxt1 || '—')) : String(buTxt1 || '—');
+    IB_HOUSE_ROWS = ibHouseNormRows((p.__ibInstall && p.__ibInstall.data && p.__ibInstall.data.houseEntries) || []);
     el.innerHTML = '<div class="ib-pd-info">' +
       '<div>' + ibL('项目名称', 'Project', 'Tên dự án') + '：' + escBd(String(ibName(p) || '')) + '</div>' +
       '<div>' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' +
@@ -28162,7 +28372,7 @@ function ibRenderProjDetailBody() {
       '<div>' + ibL('房舍数量', 'House count', 'Số chuồng') + '：' + (st.houses || 0) +
         ' ' + ibL('栋', 'buildings', 'tòa') + '</div>' +
       '<div>' + ibL('安装分区', 'Installation zone', 'Khu lắp đặt') + '：' + escBd(zoneTxt) + '</div>' +
-      '</div>';
+      '</div>' + ibHouseTableHtml();
     return;
   }
   el.innerHTML = '<div class="ib-pd-ph">' + escBd(nav.inst_proj_ph || '功能开发中，敬请期待') + '</div>';
