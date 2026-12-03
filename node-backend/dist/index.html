@@ -3066,10 +3066,19 @@ function _ovLoadChartLib(cb){
   .ib-vis-bldg-wrap { display:flex; flex-wrap:wrap; gap:8px; }
   /* ★IB-VIS-UNIFORMCARD-20261203★ 所有卡片统一固定宽高（按三语最长文案定宽），语言切换后跨度/高度不变；
      文字最多两行、超出省略，完整文案放在 title 里 */
-  .ib-vis-bldg { width:136px; height:46px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #000; border-radius:8px; background:#fff; padding:4px 6px; font-size:12px; line-height:1.15; cursor:pointer; user-select:none; position:relative; overflow:hidden; }
+  .ib-vis-bldg { width:136px; height:46px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #000; border-radius:8px; background:#fff; padding:4px 6px; font-size:12px; line-height:1.15; cursor:pointer; user-select:none; position:relative; overflow:visible; }
   .ib-vis-bldg-txt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
   .ib-vis-bldg:hover { box-shadow:0 0 0 2px rgba(229,57,53,.25); }
   .ib-vis-bldg-sel { outline:3px solid #111; outline-offset:1px; }
+  /* ★IB-VIS-DRAG-20261203★ 卡片拖拽：100% 复刻 choice-lite 的 inst_bldg* 交互与视觉 */
+  .ib-vis-bldg-drag { cursor:grab; }
+  .ib-vis-bldg-drag:active { cursor:grabbing; }
+  .ib-vis-bldg-dragging { opacity:.45; }
+  .ib-vis-bldg-dropzone { border-color:#E53935 !important; box-shadow:0 0 0 2px rgba(229,57,53,.45); }
+  .ib-vis-bldg.ins-before::before,
+  .ib-vis-bldg.ins-after::before { content:''; position:absolute; top:-4px; bottom:-4px; width:3px; background:#000; border-radius:2px; box-shadow:0 0 0 1px #fff; z-index:6; pointer-events:none; }
+  .ib-vis-bldg.ins-before::before { left:-4px; }
+  .ib-vis-bldg.ins-after::before { right:-4px; }
   /* ★IB-VIS-BLACKBORDER-20261203★ 归区卡片的内联 border-color 也要压成黑色，否则被背景同色吃掉 */
   .ib-vis-bldg-zone { color:#fff; border-color:#000 !important; }
   .ib-vis-layout { margin-top:20px; }
@@ -3079,15 +3088,18 @@ function _ovLoadChartLib(cb){
   .ib-vis-zone-head span { color:#888; font-weight:600; }
   .ib-vis-zone-summary { background:#f7f9fb; border:1px solid #e3e9f0; border-radius:6px; padding:8px 10px; font-size:12px; color:#3b5876; margin-bottom:8px; }
   /* ★IB-VIS-PROGRESS-20261203★ 进度条卡片：左=发货、右=安装，每栏「标签 / 进度条 / 百分比」 */
-  .ib-vis-bldg-gen { width:136px; height:66px; box-sizing:border-box; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3px; font-size:11px; padding:4px 5px 3px; }
+  .ib-vis-bldg-gen { width:136px; height:70px; box-sizing:border-box; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3px; font-size:11px; padding:4px 5px 3px; }
   .ib-vis-prog { display:flex; gap:6px; width:100%; }
-  .ib-vis-prog-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
+  .ib-vis-prog-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
   .ib-vis-prog-col.right { align-items:flex-end; }
   .ib-vis-prog-k { font-size:10px; line-height:1; white-space:nowrap; }
-  .ib-vis-prog-bar { display:block; width:100%; height:4px; border-radius:2px; background:rgba(0,0,0,.28); overflow:hidden; }
+  /* ★IB-VIS-PROGBAR-20261203★ 用户要求：条更短更高，外框白色、填充红色 */
+  .ib-vis-prog-bar { display:block; width:30px; height:9px; box-sizing:border-box; border:1px solid #fff; border-radius:3px; background:transparent; overflow:hidden; }
   .ib-vis-prog-bar i { display:block; height:100%; background:#e53935; width:0; }
   .ib-vis-prog-v { font-size:10px; line-height:1; }
   .ib-vis-prog-name { width:100%; padding:0 12px; box-sizing:border-box; text-align:center; font-size:11px; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+  /* ★IB-VIS-DRAG-20261203★ 子元素不接收指针事件，否则 dragleave/dragover 在子元素间来回触发导致插入指示闪烁 */
+  .ib-vis-bldg > * { pointer-events:none; }
   .ib-vis-seq { position:absolute; bottom:2px; right:2px; font-size:9px; line-height:1; background:rgba(0,0,0,.35); border-radius:8px; padding:1px 5px; }
   /* ★IB-VIS-POLISH-20261203★ 补齐按区排布用到的容器/空态样式 */
   .ib-vis-house-group { display:block; }
@@ -17900,7 +17912,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z363";  // 版本标记：Z363 = 可视化图按钮黑边/卡片统一宽度/进度条左发货右安装/去区域字样/三语补全
+const PERM_BUILD = "build 2026-12-03-Z364";  // 版本标记：Z364 = 进度条白框红填充(高9宽30) + 卡片拖拽(同区/跨区，复刻 choice-lite)
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28625,12 +28637,13 @@ function ibHouseUpdateStats() {
 /* ★IB-INSTALL-VIS-20261203★ 安装规划-可视化图（参考 choice-lite，12 色/分区/排布） */
 var IB_ZONE_COLORS = ['#26a69a','#ffa726','#ef5350','#66bb6a','#1E88E5','#8E24AA','#00897B','#6D4C41','#3949AB','#D81B60','#5E35B1','#00ACC1'];
 var IB_ZONE_MAX = 12;
-var IB_HOUSE_VIS = { count:2, assign:{}, showLayout:false, collapsed:false, hideShipZero:false, hideInstallZero:false };
+var IB_HOUSE_VIS = { count:2, assign:{}, order:[], showLayout:false, collapsed:false, hideShipZero:false, hideInstallZero:false };
 var IB_HOUSE_VIS_SEL = [];
 function ibHouseVisNorm(v) {
   v = v || {};
   var out = { count: Math.max(1, Math.min(IB_ZONE_MAX, parseInt(v.count, 10) || 2)),
     assign: (v.assign && typeof v.assign === 'object') ? v.assign : {},
+    order: Array.isArray(v.order) ? v.order.slice() : [],
     showLayout: !!v.showLayout, collapsed: !!v.collapsed,
     hideShipZero: !!v.hideShipZero, hideInstallZero: !!v.hideInstallZero };
   return out;
@@ -28639,7 +28652,7 @@ function ibHouseVisSave() {
   var p = IB_CUR_DETAIL_PROJ; if (!p) return;
   p.__ibInstall = p.__ibInstall || {}; p.__ibInstall.data = p.__ibInstall.data || {};
   p.__ibInstall.data.installZones = IB_HOUSE_VIS;
-  ibHouseSave();
+  ibHouseSave(true);
 }
 /* ★IB-VIS-TYPEI18N-20261203★ 房舍类型三语反查：录入值可能是中文/英文/越南语，
    统一映射到当前语言，避免切到英文/越南语后「猪舍」这类文字不跟着翻译 */
@@ -28712,6 +28725,62 @@ function ibHouseVisPlan() {
 function ibHouseVisToggleCollapse() { IB_HOUSE_VIS.collapsed = !IB_HOUSE_VIS.collapsed; ibRenderProjDetailBody(); }
 function ibHouseVisToggleShipZero() { IB_HOUSE_VIS.hideShipZero = !IB_HOUSE_VIS.hideShipZero; ibRenderProjDetailBody(); }
 function ibHouseVisToggleInstallZero() { IB_HOUSE_VIS.hideInstallZero = !IB_HOUSE_VIS.hideInstallZero; ibRenderProjDetailBody(); }
+/* ★IB-VIS-DRAG-20261203★ 卡片拖拽：100% 复刻 choice-lite 的 inst_bldgDragStart/Over/Leave/End/Drop/MoveKey。
+   按住卡片左键拖到同区或其它区的卡片上；落点在目标左半=插到它前面，右半=插到它后面；
+   跨区时连带改归属区，顺序写入 installZones.order 并持久化。 */
+function ibHouseVisOrder() {
+  var order = Array.isArray(IB_HOUSE_VIS.order) ? IB_HOUSE_VIS.order.slice() : [];
+  ibHouseVisHouses().forEach(function (x) { if (order.indexOf(x.key) < 0) order.push(x.key); });
+  return order;
+}
+function ibHouseVisBldgDragStart(e, el) {
+  var key = el.getAttribute('data-key');
+  try { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+  el.classList.add('ib-vis-bldg-dragging');
+}
+function ibHouseVisBldgClearIndicators(except) {
+  var all = document.querySelectorAll('.ib-vis-bldg.ins-before, .ib-vis-bldg.ins-after, .ib-vis-bldg-dropzone');
+  for (var i = 0; i < all.length; i++) {
+    if (all[i] !== except) all[i].classList.remove('ins-before', 'ins-after', 'ib-vis-bldg-dropzone');
+  }
+}
+function ibHouseVisBldgDragOver(e, el) {
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+  ibHouseVisBldgClearIndicators(el);
+  var rect = el.getBoundingClientRect();
+  var after = (e.clientX - rect.left) > (rect.width / 2);
+  el.classList.add('ib-vis-bldg-dropzone');
+  el.classList.toggle('ins-before', !after);
+  el.classList.toggle('ins-after', after);
+}
+function ibHouseVisBldgDragLeave(e, el) { el.classList.remove('ib-vis-bldg-dropzone', 'ins-before', 'ins-after'); }
+function ibHouseVisBldgDragEnd(e, el) {
+  el.classList.remove('ib-vis-bldg-dragging');
+  ibHouseVisBldgClearIndicators(null);
+}
+function ibHouseVisBldgDrop(e, el) {
+  e.preventDefault(); e.stopPropagation();
+  var after = el.classList.contains('ins-after');
+  el.classList.remove('ib-vis-bldg-dropzone', 'ins-before', 'ins-after');
+  var targetKey = el.getAttribute('data-key'), dragKey = null;
+  try { dragKey = e.dataTransfer.getData('text/plain'); } catch (err) {}
+  if (!dragKey || !targetKey || dragKey === targetKey) return;
+  ibHouseVisBldgMoveKey(dragKey, targetKey, after);
+}
+function ibHouseVisBldgMoveKey(dragKey, targetKey, after) {
+  var vis = IB_HOUSE_VIS;
+  if (!vis.assign || vis.assign[dragKey] === undefined) return;
+  var targetZone = vis.assign[targetKey];
+  var order = ibHouseVisOrder();
+  var di = order.indexOf(dragKey); if (di >= 0) order.splice(di, 1);
+  var ti = order.indexOf(targetKey);
+  if (ti < 0) order.push(dragKey); else order.splice(after ? ti + 1 : ti, 0, dragKey);
+  if (targetZone !== undefined && String(vis.assign[dragKey]) !== String(targetZone)) vis.assign[dragKey] = targetZone;
+  vis.order = order;
+  ibHouseVisSave();
+  ibRenderProjDetailBody();
+}
 function ibHouseVisBldgHtml(h, zone, selected) {
   var color = zone ? IB_ZONE_COLORS[(zone - 1) % IB_ZONE_COLORS.length] : '';
   var cls = 'ib-vis-bldg' + (zone ? ' ib-vis-bldg-zone' : '') + (selected ? ' ib-vis-bldg-sel' : '');
@@ -28782,7 +28851,15 @@ function ibHouseVisLayoutHtml() {
       '<button type="button" class="ib-vis-btn ib-vis-btn-mini' + (vis.hideInstallZero ? ' on' : '') + '" onclick="ibHouseVisToggleInstallZero()">' + ibL('隐藏安装为0的房舍', 'Hide houses with 0 installed', 'Ẩn chuồng chưa lắp') + '</button>' +
     '</span></div>';
   for (var z = 1; z <= vis.count; z++) {
-    var all = (byZone[z] || []), list = all;
+    // ★IB-VIS-DRAG-20261203★ 按用户拖拽顺序（installZones.order）排列，缺失的排到末尾
+    var _ord = ibHouseVisOrder();
+    var all = (byZone[z] || []).slice();
+    all.sort(function (a, b) {
+      var ia = _ord.indexOf(a.key), ib = _ord.indexOf(b.key);
+      if (ia < 0) ia = 1e9; if (ib < 0) ib = 1e9;
+      return ia - ib;
+    });
+    var list = all;
     // ★IB-VIS-FILTER-20261203★ 逐栋过滤：只有该栋进度确为 0 才隐藏；
     // 整区被过滤后给出显式提示，避免"点了过滤按钮整片消失"的错觉
     if (vis.hideShipZero) list = list.filter(function (x) { return ibHouseVisPct(x, 'ship') > 0; });
@@ -28809,7 +28886,10 @@ function ibHouseVisLayoutHtml() {
       list.forEach(function (x, si) {
         var sp1 = ibHouseVisPct(x, 'ship'), sp2 = ibHouseVisPct(x, 'inst');
         // ★IB-VIS-PROGRESS-20261203★ 左=发货、右=安装，各自「标签 / 进度条 / 百分比」；卡片内不再写「区域N」
-        h += '<div class="ib-vis-bldg ib-vis-bldg-zone ib-vis-bldg-gen" style="background:' + color + ';color:#fff;border-color:#000;" data-key="' + escBd(x.key) + '" title="' + escBd(x.label) + '" onclick="ibHouseVisToggle(this)">' +
+        h += '<div class="ib-vis-bldg ib-vis-bldg-zone ib-vis-bldg-gen ib-vis-bldg-drag" style="background:' + color + ';color:#fff;border-color:#000;" data-key="' + escBd(x.key) + '" title="' + escBd(x.label) + '" draggable="true"' +
+          ' ondragstart="ibHouseVisBldgDragStart(event,this)" ondragover="ibHouseVisBldgDragOver(event,this)"' +
+          ' ondragleave="ibHouseVisBldgDragLeave(event,this)" ondrop="ibHouseVisBldgDrop(event,this)" ondragend="ibHouseVisBldgDragEnd(event,this)"' +
+          ' onclick="ibHouseVisToggle(this)">' +
           '<div class="ib-vis-prog">' +
             '<div class="ib-vis-prog-col">' +
               '<span class="ib-vis-prog-k">' + ibL('发货', 'Shipped', 'Giao') + '</span>' +
@@ -28907,7 +28987,7 @@ function ibHouseTableHtml() {
   return h + '</tbody>' + ibHouseStatsHtml() + '</table></div>';
 }
 function ibHouseToast(msg) { if (typeof showToast === 'function') showToast(msg); else alert(msg); }
-function ibHouseSave() {
+function ibHouseSave(silent) {
   var p = IB_CUR_DETAIL_PROJ; if (!p) return;
   var rows = IB_HOUSE_ROWS.map(function (r) {
     return { group:r.group, houseType:r.houseType, houseNo:r.houseNo, units:r.units, length:r.length,
@@ -28922,7 +29002,7 @@ function ibHouseSave() {
     .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
     .then(function (j) {
       if (j && j.item && j.item.data) p.__ibInstall = j.item;
-      ibHouseToast(ibL('房舍录入已保存', 'House entries saved', 'Đã lưu dữ liệu chuồng'));
+      if (!silent) ibHouseToast(ibL('房舍录入已保存', 'House entries saved', 'Đã lưu dữ liệu chuồng'));
     })
     .catch(function (e) { ibHouseToast(ibL('保存失败：', 'Save failed: ', 'Lưu thất bại: ') + (e && e.message ? e.message : '')); });
 }
