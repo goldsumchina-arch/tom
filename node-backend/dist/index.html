@@ -3093,9 +3093,10 @@ function _ovLoadChartLib(cb){
   .ib-vis-prog-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
   .ib-vis-prog-col.right { align-items:flex-end; }
   .ib-vis-prog-k { font-size:10px; line-height:1; white-space:nowrap; }
-  /* ★IB-VIS-PROGBAR-20261203★ 用户要求：条更短更高，外框白色、填充红色 */
-  .ib-vis-prog-bar { display:block; width:30px; height:9px; box-sizing:border-box; border:1px solid #fff; border-radius:3px; background:transparent; overflow:hidden; }
-  .ib-vis-prog-bar i { display:block; height:100%; background:#e53935; width:0; }
+  /* ★IB-VIS-PILL-20261203★ 进度胶囊：胶囊造型，底色统一红色 #e53935，白色细描边保证在任何区域底色上都能看清形状；
+     红底上的进度用白色填充表示（红色填充与红底同色会看不见） */
+  .ib-vis-prog-bar { display:block; width:34px; height:8px; box-sizing:border-box; border:1px solid #fff; border-radius:999px; background:#e53935; box-shadow:inset 0 1px 2px rgba(0,0,0,.28); overflow:hidden; }
+  .ib-vis-prog-bar i { display:block; height:100%; background:#fff; width:0; border-radius:999px; transition:width .15s ease; }
   .ib-vis-prog-v { font-size:10px; line-height:1; }
   .ib-vis-prog-name { width:100%; padding:0 12px; box-sizing:border-box; text-align:center; font-size:11px; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
   /* ★IB-VIS-DRAG-20261203★ 子元素不接收指针事件，否则 dragleave/dragover 在子元素间来回触发导致插入指示闪烁 */
@@ -17912,7 +17913,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z364";  // 版本标记：Z364 = 进度条白框红填充(高9宽30) + 卡片拖拽(同区/跨区，复刻 choice-lite)
+const PERM_BUILD = "build 2026-12-03-Z365";  // 版本标记：Z365 = 进度条改胶囊造型，底色统一红 #e53935、进度白色填充
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
