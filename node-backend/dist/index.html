@@ -17915,7 +17915,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z366";  // 版本标记：Z366 = 卡片改窄加高(112×52/112×88 近正方)，选中卡片显示 ✓ 徽章
+const PERM_BUILD = "build 2026-12-03-Z367";  // 版本标记：Z367 = 多选卡片拖拽时整组一起移动（跨区整组改区，组内相对顺序不变）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28736,10 +28736,27 @@ function ibHouseVisOrder() {
   ibHouseVisHouses().forEach(function (x) { if (order.indexOf(x.key) < 0) order.push(x.key); });
   return order;
 }
+/* ★IB-VIS-MULTIDRAG-20261203★ 多选拖拽：被拖的卡片若在选中集合里，则【整组一起移动】；
+   跨区时整组一起改归属区；组内相对顺序沿用它们在 order 里的现有次序。
+   被拖的卡片若没被选中，仍按原来的单张拖动处理。 */
+var IB_VIS_DRAG_KEYS = [];
 function ibHouseVisBldgDragStart(e, el) {
   var key = el.getAttribute('data-key');
+  var sel = IB_HOUSE_VIS_SEL || [];
+  var keys = (sel.indexOf(key) >= 0) ? sel.slice() : [key];
+  var ord = ibHouseVisOrder();
+  keys.sort(function (a, b) {
+    var ia = ord.indexOf(a), ib = ord.indexOf(b);
+    if (ia < 0) ia = 1e9; if (ib < 0) ib = 1e9;
+    return ia - ib;
+  });
+  IB_VIS_DRAG_KEYS = keys;
   try { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
-  el.classList.add('ib-vis-bldg-dragging');
+  keys.forEach(function (k) {
+    var n = document.querySelector('.ib-vis-bldg[data-key="' + k + '"]');
+    if (n) n.classList.add('ib-vis-bldg-dragging');
+  });
+  if (el.classList) el.classList.add('ib-vis-bldg-dragging');
 }
 function ibHouseVisBldgClearIndicators(except) {
   var all = document.querySelectorAll('.ib-vis-bldg.ins-before, .ib-vis-bldg.ins-after, .ib-vis-bldg-dropzone');
@@ -28750,6 +28767,9 @@ function ibHouseVisBldgClearIndicators(except) {
 function ibHouseVisBldgDragOver(e, el) {
   e.preventDefault();
   try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+  var tk = el.getAttribute('data-key');
+  // 拖到本组自己的卡片上：不给插入指示（不能插到自己中间）
+  if (IB_VIS_DRAG_KEYS && IB_VIS_DRAG_KEYS.indexOf(tk) >= 0) { ibHouseVisBldgClearIndicators(null); return; }
   ibHouseVisBldgClearIndicators(el);
   var rect = el.getBoundingClientRect();
   var after = (e.clientX - rect.left) > (rect.width / 2);
@@ -28759,7 +28779,12 @@ function ibHouseVisBldgDragOver(e, el) {
 }
 function ibHouseVisBldgDragLeave(e, el) { el.classList.remove('ib-vis-bldg-dropzone', 'ins-before', 'ins-after'); }
 function ibHouseVisBldgDragEnd(e, el) {
-  el.classList.remove('ib-vis-bldg-dragging');
+  (IB_VIS_DRAG_KEYS || []).forEach(function (k) {
+    var n = document.querySelector('.ib-vis-bldg[data-key="' + k + '"]');
+    if (n) n.classList.remove('ib-vis-bldg-dragging');
+  });
+  IB_VIS_DRAG_KEYS = [];
+  if (el && el.classList) el.classList.remove('ib-vis-bldg-dragging');
   ibHouseVisBldgClearIndicators(null);
 }
 function ibHouseVisBldgDrop(e, el) {
@@ -28768,22 +28793,31 @@ function ibHouseVisBldgDrop(e, el) {
   el.classList.remove('ib-vis-bldg-dropzone', 'ins-before', 'ins-after');
   var targetKey = el.getAttribute('data-key'), dragKey = null;
   try { dragKey = e.dataTransfer.getData('text/plain'); } catch (err) {}
-  if (!dragKey || !targetKey || dragKey === targetKey) return;
-  ibHouseVisBldgMoveKey(dragKey, targetKey, after);
+  var keys = (IB_VIS_DRAG_KEYS && IB_VIS_DRAG_KEYS.length) ? IB_VIS_DRAG_KEYS.slice() : (dragKey ? [dragKey] : []);
+  if (!keys.length || !targetKey || keys.indexOf(targetKey) >= 0) return;
+  ibHouseVisBldgMoveKeys(keys, targetKey, after);
 }
-function ibHouseVisBldgMoveKey(dragKey, targetKey, after) {
+function ibHouseVisBldgMoveKeys(keys, targetKey, after) {
   var vis = IB_HOUSE_VIS;
-  if (!vis.assign || vis.assign[dragKey] === undefined) return;
+  if (!vis.assign) return;
+  keys = keys.filter(function (k) { return vis.assign[k] !== undefined; });
+  if (!keys.length) return;
   var targetZone = vis.assign[targetKey];
-  var order = ibHouseVisOrder();
-  var di = order.indexOf(dragKey); if (di >= 0) order.splice(di, 1);
+  // 先把整组从顺序表摘出（保持原有相对次序），再整体插到目标前/后
+  var order = ibHouseVisOrder().filter(function (k) { return keys.indexOf(k) < 0; });
   var ti = order.indexOf(targetKey);
-  if (ti < 0) order.push(dragKey); else order.splice(after ? ti + 1 : ti, 0, dragKey);
-  if (targetZone !== undefined && String(vis.assign[dragKey]) !== String(targetZone)) vis.assign[dragKey] = targetZone;
+  var at = (ti < 0) ? order.length : (after ? ti + 1 : ti);
+  Array.prototype.splice.apply(order, [at, 0].concat(keys));
+  if (targetZone !== undefined) {
+    keys.forEach(function (k) {
+      if (String(vis.assign[k]) !== String(targetZone)) vis.assign[k] = targetZone;
+    });
+  }
   vis.order = order;
   ibHouseVisSave();
   ibRenderProjDetailBody();
 }
+function ibHouseVisBldgMoveKey(dragKey, targetKey, after) { ibHouseVisBldgMoveKeys([dragKey], targetKey, after); }
 function ibHouseVisBldgHtml(h, zone, selected) {
   var color = zone ? IB_ZONE_COLORS[(zone - 1) % IB_ZONE_COLORS.length] : '';
   var cls = 'ib-vis-bldg' + (zone ? ' ib-vis-bldg-zone' : '') + (selected ? ' ib-vis-bldg-sel' : '');
