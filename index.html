@@ -3109,6 +3109,14 @@ function _ovLoadChartLib(cb){
   .ib-vis-zone-block { margin-bottom:18px; }
   .ib-vis-bldg-wrap-gen { margin-top:4px; }
   .ib-vis-zone-empty { font-size:12px; color:#8a97a6; padding:6px 2px; }
+  /* ★IB-VIS-ZONECFG-20261203★ 每个分区「一栋多单元/多层楼房」设置块（在可视化图折叠范围内） */
+  .ib-vis-mz { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fbfdff; }
+  .ib-vis-mz-title { font-size:13px; font-weight:800; color:#1e5fa8; margin-bottom:6px; }
+  .ib-vis-mz-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 0; border-top:1px dashed #e8eef5; }
+  .ib-vis-mz-title + .ib-vis-mz-row { border-top:0; }
+  .ib-vis-mz-zone { color:#fff; font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; border:1px solid #000; white-space:nowrap; }
+  .ib-vis-mz-lbl { font-size:12px; color:#3b5876; }
+  .ib-vis-mz select { border:1px solid #000; border-radius:12px; padding:3px 8px; font-size:12px; background:#fff; cursor:pointer; }
   /* ★INST-LIB-PORT-20261125★ 项目专属资料文件管理器（完整模拟 choice-lite 独立项目资料） */
   .ib-lib { max-width:1180px; margin:0 auto; text-align:left; }
   .ib-lib-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -17915,7 +17923,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z367";  // 版本标记：Z367 = 多选卡片拖拽时整组一起移动（跨区整组改区，组内相对顺序不变）
+const PERM_BUILD = "build 2026-12-03-Z368";  // 版本标记：Z368 = 可视化图下方新增「一栋多单元/多层楼房」设置（每区 1-8 单元 + 一层多房舍类型是/否，三语）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28640,13 +28648,14 @@ function ibHouseUpdateStats() {
 /* ★IB-INSTALL-VIS-20261203★ 安装规划-可视化图（参考 choice-lite，12 色/分区/排布） */
 var IB_ZONE_COLORS = ['#26a69a','#ffa726','#ef5350','#66bb6a','#1E88E5','#8E24AA','#00897B','#6D4C41','#3949AB','#D81B60','#5E35B1','#00ACC1'];
 var IB_ZONE_MAX = 12;
-var IB_HOUSE_VIS = { count:2, assign:{}, order:[], showLayout:false, collapsed:false, hideShipZero:false, hideInstallZero:false };
+var IB_HOUSE_VIS = { count:2, assign:{}, order:[], zoneCfg:{}, showLayout:false, collapsed:false, hideShipZero:false, hideInstallZero:false };
 var IB_HOUSE_VIS_SEL = [];
 function ibHouseVisNorm(v) {
   v = v || {};
   var out = { count: Math.max(1, Math.min(IB_ZONE_MAX, parseInt(v.count, 10) || 2)),
     assign: (v.assign && typeof v.assign === 'object') ? v.assign : {},
     order: Array.isArray(v.order) ? v.order.slice() : [],
+    zoneCfg: (v.zoneCfg && typeof v.zoneCfg === 'object') ? v.zoneCfg : {},
     showLayout: !!v.showLayout, collapsed: !!v.collapsed,
     hideShipZero: !!v.hideShipZero, hideInstallZero: !!v.hideInstallZero };
   return out;
@@ -28728,6 +28737,41 @@ function ibHouseVisPlan() {
 function ibHouseVisToggleCollapse() { IB_HOUSE_VIS.collapsed = !IB_HOUSE_VIS.collapsed; ibRenderProjDetailBody(); }
 function ibHouseVisToggleShipZero() { IB_HOUSE_VIS.hideShipZero = !IB_HOUSE_VIS.hideShipZero; ibRenderProjDetailBody(); }
 function ibHouseVisToggleInstallZero() { IB_HOUSE_VIS.hideInstallZero = !IB_HOUSE_VIS.hideInstallZero; ibRenderProjDetailBody(); }
+/* ★IB-VIS-ZONECFG-20261203★ 每个分区都要设置「一栋多单元/多层楼房」：
+   ① 一栋的单元数/层数（1-8 下拉）；② 一层是否有多个房舍类型（是/否）。全三语，随可视化图一起折叠。 */
+function ibHouseVisZoneCfgRec(z) {
+  var cfg = IB_HOUSE_VIS.zoneCfg || (IB_HOUSE_VIS.zoneCfg = {});
+  var rec = cfg[z] || (cfg[z] = {});
+  rec.units = Math.max(1, Math.min(8, parseInt(rec.units, 10) || 1));
+  rec.multi = (rec.multi === 'yes') ? 'yes' : 'no';
+  return rec;
+}
+function ibHouseVisZoneCfg(field, zone, val) {
+  var rec = ibHouseVisZoneCfgRec(zone);
+  if (field === 'units') rec.units = Math.max(1, Math.min(8, parseInt(val, 10) || 1));
+  else rec.multi = (val === 'yes') ? 'yes' : 'no';
+  ibHouseVisSave();
+}
+function ibHouseVisZoneCfgHtml() {
+  var vis = IB_HOUSE_VIS;
+  var h = '<div class="ib-vis-mz"><div class="ib-vis-mz-title">' +
+    ibL('继续设置一栋多单元或者多层楼房：', 'Continue: multi-unit or multi-storey buildings:', 'Tiếp tục: tòa nhà nhiều đơn nguyên hoặc nhiều tầng:') + '</div>';
+  for (var z = 1; z <= vis.count; z++) {
+    var rec = ibHouseVisZoneCfgRec(z), color = IB_ZONE_COLORS[z-1];
+    h += '<div class="ib-vis-mz-row">' +
+      '<span class="ib-vis-mz-zone" style="background:' + color + '">' + ibL('区域', 'Zone', 'Khu') + ' ' + z + '</span>' +
+      '<span class="ib-vis-mz-lbl">' + ibL('一栋的单元数 / 层数', 'Units / floors per building', 'Số đơn nguyên / số tầng mỗi tòa') + '</span>' +
+      '<select onchange="ibHouseVisZoneCfg(\'units\',' + z + ',this.value)">';
+    for (var u = 1; u <= 8; u++) h += '<option value="' + u + '"' + (u === rec.units ? ' selected' : '') + '>' + u + '</option>';
+    h += '</select>' +
+      '<span class="ib-vis-mz-lbl">' + ibL('一层是否有多个房舍类型', 'Multiple house types on one floor?', 'Một tầng có nhiều loại chuồng?') + '</span>' +
+      '<select onchange="ibHouseVisZoneCfg(\'multi\',' + z + ',this.value)">' +
+      '<option value="no"' + (rec.multi === 'no' ? ' selected' : '') + '>' + ibL('否', 'No', 'Không') + '</option>' +
+      '<option value="yes"' + (rec.multi === 'yes' ? ' selected' : '') + '>' + ibL('是', 'Yes', 'Có') + '</option>' +
+      '</select></div>';
+  }
+  return h + '</div>';
+}
 /* ★IB-VIS-DRAG-20261203★ 卡片拖拽：100% 复刻 choice-lite 的 inst_bldgDragStart/Over/Leave/End/Drop/MoveKey。
    按住卡片左键拖到同区或其它区的卡片上；落点在目标左半=插到它前面，右半=插到它后面；
    跨区时连带改归属区，顺序写入 installZones.order 并持久化。 */
@@ -28857,6 +28901,8 @@ function ibHouseVisHtml() {
       h += '</div></div>';
     });
     h += '</div>';
+    // ★IB-VIS-ZONECFG-20261203★ 卡片区下方：每个分区「一栋多单元/多层楼房」设置（随折叠一起收起）
+    h += ibHouseVisZoneCfgHtml();
   }
   if (vis.showLayout) h += ibHouseVisLayoutHtml();
   return h + '</div>';
