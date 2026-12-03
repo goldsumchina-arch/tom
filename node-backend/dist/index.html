@@ -3014,9 +3014,9 @@ function _ovLoadChartLib(cb){
   .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
-  .ib-house-ph-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; }
-  .ib-house-ph-wrap select { text-align:center; text-align-last:center; }
-  .ib-house-suffix-plus { width:18px; height:18px; line-height:16px; text-align:center; border:1px solid #1f6feb; background:#1f6feb; color:#fff; border-radius:50%; font-size:13px; cursor:pointer; padding:0; display:none; align-items:center; justify-content:center; }
+  .ib-house-ph-wrap { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:4px; width:100%; }
+  .ib-house-ph-wrap select { flex:1; min-width:0; text-align:center; text-align-last:center; }
+  .ib-house-suffix-plus { flex:0 0 20px; width:20px; height:20px; line-height:18px; text-align:center; border:1px solid #1f6feb; background:#1f6feb; color:#fff; border-radius:50%; font-size:13px; cursor:pointer; padding:0; display:none; align-items:center; justify-content:center; z-index:2; }
   .ib-house-suffix-plus:hover { background:#155bb5; }
   .ib-house-suffix-pop { position:fixed; z-index:1200; background:#fff; border:1px solid #cfd6e0; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18); padding:10px 12px; width:208px; }
   .ib-house-suffix-pop-title { font-size:13px; font-weight:600; color:#333; margin-bottom:8px; }
@@ -17839,7 +17839,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z354";  // 版本标记：Z354 = 房舍下拉文字水平居中
+const PERM_BUILD = "build 2026-12-03-Z355";  // 版本标记：Z355 = 蓝按钮移到下拉右侧并隔离鼠标事件，浮层左侧视口内弹出
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28372,9 +28372,11 @@ function ibHousePhCellHtml(i, r) {
   var base = val.replace(/-[a-z0-9]{1,4}$/i, '');
   var tip = ibL('需要增加后缀吗？', 'Add a suffix?', 'Thêm hậu tố?');
   return '<div class="ib-house-ph-wrap">' +
-    '<button type="button" class="ib-house-suffix-plus" title="' + escBd(tip) + '"' +
-      ' style="display:' + (val ? 'inline-flex' : 'none') + '" onclick="ibHouseSuffixOpen(event,this,' + i + ')">+</button>' +
     '<select data-base-house="' + escBd(base) + '" onchange="ibHousePhChange(this,' + i + ')">' + ibHouseTypeOptions(val) + '</select>' +
+    '<button type="button" class="ib-house-suffix-plus" title="' + escBd(tip) + '"' +
+      ' style="display:' + (val ? 'inline-flex' : 'none') + '"' +
+      ' onmousedown="event.stopPropagation()" onpointerdown="event.stopPropagation()"' +
+      ' onclick="event.stopPropagation();ibHouseSuffixOpen(event,this,' + i + ')">+</button>' +
     '</div>';
 }
 function ibHousePhChange(sel, i) {
@@ -28424,8 +28426,10 @@ function ibHouseSuffixOpen(e, btn, i) {
     pop.style.display = 'none'; return;
   }
   var r = btn.getBoundingClientRect();
+  var left = Math.max(4, Math.min(window.innerWidth - 220, r.left - 212));
+  var top = Math.max(4, Math.min(window.innerHeight - 170, r.top));
   pop.setAttribute('data-row', String(i));
-  pop.style.position = 'fixed'; pop.style.left = (r.right + 4) + 'px'; pop.style.top = r.top + 'px';
+  pop.style.position = 'fixed'; pop.style.left = left + 'px'; pop.style.top = top + 'px';
   pop.style.display = 'block';
   ibHouseLocalizeSuffixPop();
   var inp = pop.querySelector('.ib-house-suffix-input'); if (inp) { inp.value = ''; inp.focus(); }
