@@ -3001,6 +3001,18 @@ function _ovLoadChartLib(cb){
   .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
+  .ib-house-ph-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; }
+  .ib-house-suffix-plus { width:18px; height:18px; line-height:16px; text-align:center; border:1px solid #1f6feb; background:#1f6feb; color:#fff; border-radius:50%; font-size:13px; cursor:pointer; padding:0; display:none; align-items:center; justify-content:center; }
+  .ib-house-suffix-plus:hover { background:#155bb5; }
+  .ib-house-suffix-pop { position:fixed; z-index:1200; background:#fff; border:1px solid #cfd6e0; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18); padding:10px 12px; width:208px; }
+  .ib-house-suffix-pop-title { font-size:13px; font-weight:600; color:#333; margin-bottom:8px; }
+  .ib-house-suffix-pop-row { display:flex; align-items:center; gap:2px; margin-bottom:10px; }
+  .ib-house-suffix-dash { font-size:15px; font-weight:700; color:#333; }
+  .ib-house-suffix-input { flex:1; width:100%; padding:6px 8px; border:1px solid #ccc; border-radius:6px; font-size:14px; text-transform:lowercase; }
+  .ib-house-suffix-pop-btns { display:flex; gap:6px; justify-content:flex-end; }
+  .ib-house-suffix-btn { font-size:12px; padding:4px 10px; border:1px solid #cfd6e0; border-radius:6px; background:#f5f7fa; cursor:pointer; }
+  .ib-house-suffix-btn:hover { background:#e9ecef; }
+  .ib-house-suffix-btn[data-act="save"] { background:#1f6feb; color:#fff; border-color:#1f6feb; }
   .ib-house-op { display:inline-flex; gap:1px; }
   .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:4px; padding:0; min-width:14px; height:18px; font-size:9px; cursor:pointer; }
   .ib-house-op button:hover { border-color:#e53935; color:#e53935; }
@@ -17813,7 +17825,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z350";  // 版本标记：Z350 = 操作列再缩60%、房舍列加宽50%、房舍表头按业务单元三语联动
+const PERM_BUILD = "build 2026-12-03-Z351";  // 版本标记：Z351 = 房舍列加入蓝色+后缀按钮与三语后缀浮层（参考 choice-lite，未改动其代码）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28324,7 +28336,76 @@ function ibHouseTypeOptions(cur) {
   if (cur && !found) h += '<option value="' + escBd(cur) + '" selected>' + escBd(cur) + '</option>';
   return h;
 }
-function ibHouseFocusable(td) { return td ? td.querySelector('input:not([readonly]),select') : null; }
+function ibHousePhCellHtml(i, r) {
+  var val = String(r.houseType || '');
+  var base = val.replace(/-[a-z0-9]{1,4}$/i, '');
+  var tip = ibL('需要增加后缀吗？', 'Add a suffix?', 'Thêm hậu tố?');
+  var title = ibL('为猪舍添加后缀', 'Add house suffix', 'Thêm hậu tố chuồng');
+  var ph = ibL('输入后缀（小写字母/数字，最多4位）', 'Enter suffix (lowercase/digits, max 4)', 'Nhập hậu tố (chữ thường/số, tối đa 4)');
+  var sv = ibL('保存', 'Save', 'Lưu'), cv = ibL('清除', 'Clear', 'Xóa'), ex = ibL('退出', 'Exit', 'Thoát');
+  return '<div class="ib-house-ph-wrap">' +
+    '<button type="button" class="ib-house-suffix-plus" title="' + escBd(tip) + '"' +
+      ' style="display:' + (val ? 'inline-flex' : 'none') + '" onclick="ibHouseSuffixOpen(event,this,' + i + ')">+</button>' +
+    '<select data-base-house="' + escBd(base) + '" onchange="ibHousePhChange(this,' + i + ')">' + ibHouseTypeOptions(val) + '</select>' +
+    '</div><div class="ib-house-suffix-pop" style="display:none">' +
+    '<div class="ib-house-suffix-pop-title">' + escBd(title) + '</div>' +
+    '<div class="ib-house-suffix-pop-row"><span class="ib-house-suffix-dash">-</span>' +
+      '<input class="ib-house-suffix-input" type="text" maxlength="4" placeholder="' + escBd(ph) + '"></div>' +
+    '<div class="ib-house-suffix-pop-btns">' +
+      '<button type="button" class="ib-house-suffix-btn" data-act="save" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(sv) + '</button>' +
+      '<button type="button" class="ib-house-suffix-btn" data-act="clear" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(cv) + '</button>' +
+      '<button type="button" class="ib-house-suffix-btn" data-act="exit" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(ex) + '</button>' +
+    '</div></div>';
+}
+function ibHousePhChange(sel, i) {
+  var base = String(sel.value || '').replace(/-[a-z0-9]{1,4}$/i, '');
+  sel.setAttribute('data-base-house', base);
+  var plus = sel.parentNode.querySelector('.ib-house-suffix-plus');
+  if (plus) plus.style.display = sel.value ? 'inline-flex' : 'none';
+  ibHouseField(i, 'houseType', sel.value);
+}
+function ibHouseSuffixOpen(e, btn, i) {
+  e.stopPropagation();
+  var td = btn.closest('td'); if (!td) return;
+  var pop = td.querySelector('.ib-house-suffix-pop'); if (!pop) return;
+  if (pop.style.display === 'block') { pop.style.display = 'none'; return; }
+  Array.prototype.forEach.call(document.querySelectorAll('.ib-house-suffix-pop'), function (p) { p.style.display = 'none'; });
+  var r = btn.getBoundingClientRect();
+  pop.style.position = 'fixed'; pop.style.left = (r.right + 4) + 'px'; pop.style.top = r.top + 'px';
+  pop.style.display = 'block';
+  var inp = pop.querySelector('.ib-house-suffix-input'); if (inp) { inp.value = ''; inp.focus(); }
+}
+function ibHouseSuffixAction(e, btn, i) {
+  e.stopPropagation();
+  var pop = btn.closest('.ib-house-suffix-pop'); if (!pop) return;
+  var td = pop.parentNode, sel = td.querySelector('select');
+  var inp = pop.querySelector('.ib-house-suffix-input'), act = btn.getAttribute('data-act');
+  if (act === 'save') {
+    var sf = inp ? String(inp.value || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) : '';
+    var b0 = sel.getAttribute('data-base-house') || String(sel.value || '');
+    var nv = sf ? b0 + '-' + sf : b0;
+    var exists = false;
+    for (var k = 0; k < sel.options.length; k++) { if (sel.options[k].value === nv) { exists = true; break; } }
+    if (!exists) { var op = document.createElement('option'); op.value = nv; op.textContent = nv; sel.appendChild(op); }
+    sel.value = nv;
+    ibHouseField(i, 'houseType', nv);
+    var plus = td.querySelector('.ib-house-suffix-plus'); if (plus) plus.style.display = 'inline-flex';
+    pop.style.display = 'none';
+  } else if (act === 'clear') { if (inp) { inp.value = ''; inp.focus(); } }
+  else { pop.style.display = 'none'; }
+}
+if (!window.__ibSuffixCloseInit) {
+  window.__ibSuffixCloseInit = true;
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.ib-house-suffix-plus')) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.ib-house-suffix-pop'), function (p) {
+      if (p.style.display === 'none') return;
+      if (e.target.closest && e.target.closest('.ib-house-suffix-pop') === p) return;
+      p.style.display = 'none';
+    });
+  });
+}
+function ibHouseFocusable(td) { return td ? td.querySelector('input:not([readonly]):not(.ib-house-suffix-input),select') : null; }
 function ibHouseCellMouseEnter(td) {
   if (!td || (window.event && window.event.buttons)) return;
   var f = ibHouseFocusable(td);
@@ -28436,7 +28517,7 @@ function ibHouseTableHtml() {
         (last ? ' ib-house-group-last' : '') + '" data-group="' + escBd(g.group) + '">';
       if (first) {
         h += '<td data-col="0"' + rs + hov + '>' + g.displayNo + '</td>' +
-          '<td data-col="1"' + rs + hov + '><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
+          '<td data-col="1"' + rs + hov + '>' + ibHousePhCellHtml(i, r) + '</td>' +
           '<td data-col="2"' + rs + hov + '>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
           '<td data-col="3" class="hcell-info"' + rs + hov + '>' + ibHouseInp(i, 'units', r.units, true, true) + '</td>' +
           '<td data-col="4" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'length', r.length, true, false) + '</td>' +
