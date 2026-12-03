@@ -17839,7 +17839,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z356";  // 版本标记：Z356 = 蓝按钮改为 mousedown 触发、始终可见
+const PERM_BUILD = "build 2026-12-03-Z357";  // 版本标记：Z357 = pointerdown+mousedown 双触发、浮层置顶显示在按钮下方、去掉切换关闭
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28374,8 +28374,8 @@ function ibHousePhCellHtml(i, r) {
   return '<div class="ib-house-ph-wrap">' +
     '<select data-base-house="' + escBd(base) + '" onchange="ibHousePhChange(this,' + i + ')">' + ibHouseTypeOptions(val) + '</select>' +
     '<button type="button" class="ib-house-suffix-plus" title="' + escBd(tip) + '"' +
-      ' onpointerdown="event.stopPropagation()"' +
-      ' onmousedown="event.stopPropagation();ibHouseSuffixOpen(event,this,' + i + ')"' +
+      ' onpointerdown="event.preventDefault();event.stopPropagation();ibHouseSuffixOpen(event,this,' + i + ')"' +
+      ' onmousedown="event.preventDefault();event.stopPropagation();ibHouseSuffixOpen(event,this,' + i + ')"' +
       ' onclick="event.stopPropagation()">+</button>' +
     '</div>';
 }
@@ -28418,19 +28418,18 @@ function ibHouseLocalizeSuffixPop() {
   }
 }
 function ibHouseSuffixOpen(e, btn, i) {
-  e.stopPropagation();
+  if (e && e.stopPropagation) e.stopPropagation();
   var pop = ibHouseSuffixPop();
-  if (pop.style.display === 'block' && String(pop.getAttribute('data-row')) === String(i)) {
-    pop.style.display = 'none'; return;
-  }
   var r = btn.getBoundingClientRect();
-  var left = Math.max(4, Math.min(window.innerWidth - 220, r.left - 212));
-  var top = Math.max(4, Math.min(window.innerHeight - 170, r.top));
+  var left = Math.max(4, Math.min(window.innerWidth - 220, r.left - 180));
+  var top = Math.max(4, Math.min(window.innerHeight - 170, r.bottom + 4));
   pop.setAttribute('data-row', String(i));
   pop.style.position = 'fixed'; pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.style.zIndex = '2147483000'; pop.style.visibility = 'visible'; pop.style.opacity = '1';
   pop.style.display = 'block';
   ibHouseLocalizeSuffixPop();
-  var inp = pop.querySelector('.ib-house-suffix-input'); if (inp) { inp.value = ''; inp.focus(); }
+  var inp = pop.querySelector('.ib-house-suffix-input');
+  if (inp && document.activeElement !== inp) { inp.value = ''; inp.focus(); }
 }
 function ibHouseSuffixAction(e, btn, i) {
   e.stopPropagation();
