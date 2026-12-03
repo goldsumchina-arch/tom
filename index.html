@@ -2997,7 +2997,8 @@ function _ovLoadChartLib(cb){
   .ib-house-table thead tr:first-child th { background:#e53935; color:#fff; font-weight:700; }
   .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
   .ib-house-table input, .ib-house-table select { width:100%; box-sizing:border-box; border:1px solid #d9e2ec; border-radius:4px; padding:3px; font-size:12px; }
-  .ib-house-table.hide-info .hcell-info, .ib-house-table.hide-ops .hcell-ops { display:none; }
+  .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
+  .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
   .ib-house-op { display:inline-flex; gap:4px; }
   .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:6px; padding:2px 6px; font-size:11px; cursor:pointer; }
@@ -17805,7 +17806,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z344";  // 版本标记：Z344 = 农场体系分区新增按业务单元联动的房舍录入表
+const PERM_BUILD = "build 2026-12-03-Z345";  // 版本标记：Z345 = 操作按钮逻辑复刻 + 房舍信息只折叠长宽高三列
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28211,18 +28212,21 @@ var IB_BU_HOUSE_TYPES = {
   ],
   others: [['其他房舍','Other house','Chuồng khác'], ['隔离舍','Isolation house','Chuồng cách ly']]
 };
-var IB_HOUSE_ROWS = [], IB_HOUSE_COLS = { info:true, ops:true };
-function ibHouseNewRow() {
-  return { houseType:'', houseNo:'', units:'', length:'', width:'', height:'', buildings:'', note:'', _detail:false };
+var IB_HOUSE_ROWS = [], IB_HOUSE_COLS = { info:true, ops:true }, IB_HOUSE_GROUP_SEQ = 0;
+function ibHouseNextGroup() { IB_HOUSE_GROUP_SEQ++; return 'g' + Date.now() + '_' + IB_HOUSE_GROUP_SEQ; }
+function ibHouseNewRow(group) {
+  return { group:group || ibHouseNextGroup(), houseType:'', houseNo:'', units:'', length:'', width:'',
+    height:'', buildings:'', note:'' };
 }
 function ibHouseNormRows(rows) {
+  IB_HOUSE_GROUP_SEQ = 0;
   if (!Array.isArray(rows) || !rows.length) return [ibHouseNewRow()];
-  return rows.map(function (r) {
+  return rows.map(function (r, i) {
     r = r || {};
-    return { houseType:String(r.houseType || ''), houseNo:String(r.houseNo || ''),
-      units:String(r.units || ''), length:String(r.length || ''), width:String(r.width || ''),
-      height:String(r.height || ''), buildings:String(r.buildings || ''), note:String(r.note || ''),
-      _detail:!!r._detail };
+    return { group:String(r.group || ('g' + (i + 1))), houseType:String(r.houseType || ''),
+      houseNo:String(r.houseNo || ''), units:String(r.units || ''), length:String(r.length || ''),
+      width:String(r.width || ''), height:String(r.height || ''), buildings:String(r.buildings || ''),
+      note:String(r.note || '') };
   });
 }
 function ibHouseCurrentBu() {
@@ -28232,20 +28236,29 @@ function ibHouseCurrentBu() {
 function ibHouseField(i, f, v) {
   if (IB_HOUSE_ROWS[i]) IB_HOUSE_ROWS[i][f] = v;
 }
+// ★INSTALL-HOUSE-OPS-20261203★ 与 choice-lite slats 表按钮逻辑一致：复制=新组，合并=同组，删除=禁首行
+function ibHouseInsertAfterGroup(newRow, i) {
+  var g = IB_HOUSE_ROWS[i] ? IB_HOUSE_ROWS[i].group : '';
+  var at = i + 1;
+  while (at < IB_HOUSE_ROWS.length && IB_HOUSE_ROWS[at].group === g) at++;
+  IB_HOUSE_ROWS.splice(at, 0, newRow);
+}
 function ibHouseAdd() { IB_HOUSE_ROWS.push(ibHouseNewRow()); ibRenderProjDetailBody(); }
 function ibHouseCopy(i) {
   var r = IB_HOUSE_ROWS[i]; if (!r) return;
-  var c = JSON.parse(JSON.stringify(r)); c._detail = false;
-  IB_HOUSE_ROWS.splice(i + 1, 0, c); ibRenderProjDetailBody();
+  var c = JSON.parse(JSON.stringify(r)); c.group = ibHouseNextGroup();
+  ibHouseInsertAfterGroup(c, i); ibRenderProjDetailBody();
+}
+function ibHouseMerge(i) {
+  var r = IB_HOUSE_ROWS[i]; if (!r) return;
+  var c = JSON.parse(JSON.stringify(r)); c.group = r.group;
+  ibHouseInsertAfterGroup(c, i); ibRenderProjDetailBody();
 }
 function ibHouseDel(i) {
-  if (!IB_HOUSE_ROWS.length) return;
+  if (i === 0 || !IB_HOUSE_ROWS.length) return;
   IB_HOUSE_ROWS.splice(i, 1);
   if (!IB_HOUSE_ROWS.length) IB_HOUSE_ROWS.push(ibHouseNewRow());
   ibRenderProjDetailBody();
-}
-function ibHouseDetail(i) {
-  if (IB_HOUSE_ROWS[i]) { IB_HOUSE_ROWS[i]._detail = !IB_HOUSE_ROWS[i]._detail; ibRenderProjDetailBody(); }
 }
 function ibHouseToggleGroup(k) {
   if (!IB_HOUSE_COLS.hasOwnProperty(k)) return;
@@ -28285,32 +28298,28 @@ function ibHouseTableHtml() {
     '<th colspan="3" class="hcell-ops">' + tog('ops', t('操作', 'Action', 'Thao tác')) + '</th>' +
     '</tr><tr>' +
     '<th class="hcell-info">' + t('单元/栋', 'Unit/Building', 'Đơn vị/tòa') + '</th>' +
-    '<th class="hcell-info">' + t('长/单元', 'Length/Unit', 'Dài/đơn vị') + '</th>' +
-    '<th class="hcell-info">' + t('宽/单元', 'Width/Unit', 'Rộng/đơn vị') + '</th>' +
-    '<th class="hcell-info">' + t('高/单元', 'Height/Unit', 'Cao/đơn vị') + '</th>' +
+    '<th class="hcell-info hcell-info3">' + t('长/单元', 'Length/Unit', 'Dài/đơn vị') + '</th>' +
+    '<th class="hcell-info hcell-info3">' + t('宽/单元', 'Width/Unit', 'Rộng/đơn vị') + '</th>' +
+    '<th class="hcell-info hcell-info3">' + t('高/单元', 'Height/Unit', 'Cao/đơn vị') + '</th>' +
     '<th class="hcell-info">' + t('栋数/整场', 'Buildings/Total', 'Số tòa/toàn trại') + '</th>' +
-    '<th class="hcell-ops">' + t('复制', 'Copy', 'Sao chép') + '</th>' +
-    '<th class="hcell-ops">' + t('明细', 'Detail', 'Chi tiết') + '</th>' +
-    '<th class="hcell-ops">' + t('删除', 'Delete', 'Xóa') + '</th>' +
+    '<th class="hcell-ops"></th>' +
+    '<th class="hcell-ops"></th>' +
+    '<th class="hcell-ops"></th>' +
     '</tr></thead><tbody>';
   IB_HOUSE_ROWS.forEach(function (r, i) {
     h += '<tr>' + '<td>' + (i + 1) + '</td>' +
       '<td><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
       '<td>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
       '<td class="hcell-info">' + ibHouseInp(i, 'units', r.units) + '</td>' +
-      '<td class="hcell-info">' + ibHouseInp(i, 'length', r.length) + '</td>' +
-      '<td class="hcell-info">' + ibHouseInp(i, 'width', r.width) + '</td>' +
-      '<td class="hcell-info">' + ibHouseInp(i, 'height', r.height) + '</td>' +
+      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'length', r.length) + '</td>' +
+      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'width', r.width) + '</td>' +
+      '<td class="hcell-info hcell-info3">' + ibHouseInp(i, 'height', r.height) + '</td>' +
       '<td class="hcell-info">' + ibHouseInp(i, 'buildings', r.buildings) + '</td>' +
       '<td class="hcell-ops"><span class="ib-house-op">' +
         '<button onclick="ibHouseCopy(' + i + ')" title="' + t('复制', 'Copy', 'Sao chép') + '">⧉</button>' +
-        '<button onclick="ibHouseDetail(' + i + ')" title="' + t('明细', 'Detail', 'Chi tiết') + '">▦</button>' +
-        '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '">×</button>' +
+        '<button onclick="ibHouseMerge(' + i + ')" title="' + t('合并', 'Merge', 'Gộp') + '">▦</button>' +
+        '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '"' + (i === 0 ? ' disabled' : '') + '>×</button>' +
       '</span></td></tr>';
-    if (r._detail) {
-      h += '<tr class="ib-house-detail"><td colspan="20">' + t('备注', 'Note', 'Ghi chú') + '：' +
-        ibHouseInp(i, 'note', r.note) + '</td></tr>';
-    }
   });
   return h + '</tbody></table></div>';
 }
@@ -28318,7 +28327,7 @@ function ibHouseToast(msg) { if (typeof showToast === 'function') showToast(msg)
 function ibHouseSave() {
   var p = IB_CUR_DETAIL_PROJ; if (!p) return;
   var rows = IB_HOUSE_ROWS.map(function (r) {
-    return { houseType:r.houseType, houseNo:r.houseNo, units:r.units, length:r.length,
+    return { group:r.group, houseType:r.houseType, houseNo:r.houseNo, units:r.units, length:r.length,
       width:r.width, height:r.height, buildings:r.buildings, note:r.note };
   });
   p.__ibInstall = p.__ibInstall || {}; p.__ibInstall.data = p.__ibInstall.data || {};
