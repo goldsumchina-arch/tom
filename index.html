@@ -3117,6 +3117,10 @@ function _ovLoadChartLib(cb){
   .ib-vis-mz-zone { color:#fff; font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; border:1px solid #000; white-space:nowrap; }
   .ib-vis-mz-lbl { font-size:12px; color:#3b5876; }
   .ib-vis-mz select { border:1px solid #000; border-radius:12px; padding:3px 8px; font-size:12px; background:#fff; cursor:pointer; }
+  /* ★IB-VIS-COMPOSE-20261203★ 「根据上述录入手动组合楼层&房舍的布置」区块 */
+  .ib-vis-compose { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fffdf7; }
+  .ib-vis-compose-title { font-size:13px; font-weight:800; color:#1e5fa8; }
+  .ib-vis-compose-hint { margin-top:6px; font-size:12px; color:#8a97a6; }
   /* ★INST-LIB-PORT-20261125★ 项目专属资料文件管理器（完整模拟 choice-lite 独立项目资料） */
   .ib-lib { max-width:1180px; margin:0 auto; text-align:left; }
   .ib-lib-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -17923,7 +17927,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z368";  // 版本标记：Z368 = 可视化图下方新增「一栋多单元/多层楼房」设置（每区 1-8 单元 + 一层多房舍类型是/否，三语）
+const PERM_BUILD = "build 2026-12-03-Z369";  // 版本标记：Z369 = 可视化图下方再增「根据上述录入手动组合楼层&房舍的布置」区块（三语，随折叠）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28780,6 +28784,16 @@ function ibHouseVisOrder() {
   ibHouseVisHouses().forEach(function (x) { if (order.indexOf(x.key) < 0) order.push(x.key); });
   return order;
 }
+/* ★IB-VIS-COMPOSE-20261203★ 「根据上述录入手动组合楼层&房舍的布置」区块（三语，位于可视化图折叠范围内） */
+function ibHouseVisComposeHtml() {
+  return '<div class="ib-vis-compose">' +
+    '<div class="ib-vis-compose-title">' +
+      ibL('根据上述录入手动组合楼层&房舍的布置', 'Manually combine floors & houses based on the entries above', 'Kết hợp tầng & chuồng thủ công theo dữ liệu đã nhập ở trên') +
+    '</div>' +
+    '<div class="ib-vis-compose-hint">' +
+      ibL('按区域逐层组合房舍', 'Combine houses floor by floor for each zone', 'Kết hợp chuồng theo từng tầng cho mỗi khu') +
+    '</div></div>';
+}
 /* ★IB-VIS-MULTIDRAG-20261203★ 多选拖拽：被拖的卡片若在选中集合里，则【整组一起移动】；
    跨区时整组一起改归属区；组内相对顺序沿用它们在 order 里的现有次序。
    被拖的卡片若没被选中，仍按原来的单张拖动处理。 */
@@ -28903,6 +28917,8 @@ function ibHouseVisHtml() {
     h += '</div>';
     // ★IB-VIS-ZONECFG-20261203★ 卡片区下方：每个分区「一栋多单元/多层楼房」设置（随折叠一起收起）
     h += ibHouseVisZoneCfgHtml();
+    // ★IB-VIS-COMPOSE-20261203★ 再下方：手动组合楼层&房舍的布置（同样随折叠收起）
+    h += ibHouseVisComposeHtml();
   }
   if (vis.showLayout) h += ibHouseVisLayoutHtml();
   return h + '</div>';
