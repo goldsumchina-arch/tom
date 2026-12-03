@@ -17927,7 +17927,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z369";  // 版本标记：Z369 = 可视化图下方再增「根据上述录入手动组合楼层&房舍的布置」区块（三语，随折叠）
+const PERM_BUILD = "build 2026-12-03-Z370";  // 版本标记：Z370 = 按区排布结果常驻显示（无需点「按区域规划生产新的排布」），挂在组合区块下方
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28919,8 +28919,9 @@ function ibHouseVisHtml() {
     h += ibHouseVisZoneCfgHtml();
     // ★IB-VIS-COMPOSE-20261203★ 再下方：手动组合楼层&房舍的布置（同样随折叠收起）
     h += ibHouseVisComposeHtml();
+    // ★IB-VIS-LAYOUT-ALWAYS-20261203★ 排布结果常驻显示：不再需要点「按区域规划生产新的排布」才出现
+    h += ibHouseVisLayoutHtml();
   }
-  if (vis.showLayout) h += ibHouseVisLayoutHtml();
   return h + '</div>';
 }
 /* ★IB-VIS-PCT-20261203★ 逐栋发货/安装进度（0-100）。安装管理接口暂未提供明细时恒为 0，
@@ -28943,6 +28944,12 @@ function ibHouseVisLayoutHtml() {
     var z = parseInt(vis.assign[x.key] || 0, 10) || 0;
     if (z > 0 && z <= vis.count) { (byZone[z] || (byZone[z] = [])).push(x); total++; }
   });
+  // ★IB-VIS-LAYOUT-ALWAYS-20261203★ 还没归区时不铺空区块，只给一行提示
+  if (!total) {
+    return '<div class="ib-vis-layout"><div class="ib-vis-zone-empty">' +
+      ibL('尚未把房舍归入区域；归区后这里会自动显示按区排布', 'No houses assigned to zones yet; the layout appears here automatically after assigning', 'Chưa xếp chuồng vào khu; bố trí theo khu sẽ tự hiện ở đây sau khi xếp') +
+      '</div></div>';
+  }
   var h = '<div class="ib-vis-layout"><div class="ib-vis-layout-title"><span>' +
     ibL('按区域规划后的房舍排布（总计', 'House layout after zoning (total', 'Bố trí chuồng theo khu (tổng') + ' ' + total + ' ' + ibL('栋）', 'buildings)', 'tòa)') + '</span>' +
     '<span class="ib-vis-layout-filters">' +
