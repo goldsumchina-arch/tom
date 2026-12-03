@@ -2995,17 +2995,17 @@ function _ovLoadChartLib(cb){
   .ib-house-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
   /* ★IB-HOUSE-PCT-20261203★ 必须 !important：LG.freezeTable 会给 <col> 写回 px 内联宽度 */
   .ib-house-table colgroup col { width:auto !important; }
-  .ib-house-table colgroup col:nth-child(1)  { width:3.6%  !important; }
-  .ib-house-table colgroup col:nth-child(2)  { width:33%   !important; }
-  .ib-house-table colgroup col:nth-child(3)  { width:12.6% !important; }
-  .ib-house-table colgroup col:nth-child(4)  { width:9.85% !important; }
-  .ib-house-table colgroup col:nth-child(5)  { width:9.85% !important; }
-  .ib-house-table colgroup col:nth-child(6)  { width:9.85% !important; }
-  .ib-house-table colgroup col:nth-child(7)  { width:9.85% !important; }
-  .ib-house-table colgroup col:nth-child(8)  { width:9%    !important; }
-  .ib-house-table colgroup col:nth-child(9)  { width:0.8%  !important; }
-  .ib-house-table colgroup col:nth-child(10) { width:0.8%  !important; }
-  .ib-house-table colgroup col:nth-child(11) { width:0.8%  !important; }
+  .ib-house-table colgroup col:nth-child(1)  { width:4.4%  !important; }
+  .ib-house-table colgroup col:nth-child(2)  { width:16.5% !important; }
+  .ib-house-table colgroup col:nth-child(3)  { width:15.3% !important; }
+  .ib-house-table colgroup col:nth-child(4)  { width:12%   !important; }
+  .ib-house-table colgroup col:nth-child(5)  { width:12%   !important; }
+  .ib-house-table colgroup col:nth-child(6)  { width:12%   !important; }
+  .ib-house-table colgroup col:nth-child(7)  { width:12%   !important; }
+  .ib-house-table colgroup col:nth-child(8)  { width:11%   !important; }
+  .ib-house-table colgroup col:nth-child(9)  { width:1.6%  !important; }
+  .ib-house-table colgroup col:nth-child(10) { width:1.6%  !important; }
+  .ib-house-table colgroup col:nth-child(11) { width:1.6%  !important; }
   .ib-house-table th, .ib-house-table td { border:1px solid #d9e2ec; padding:4px; text-align:center; word-break:break-word; }
   .ib-house-table thead tr:first-child th { background:#e53935; color:#fff; font-weight:700; }
   .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
@@ -17838,7 +17838,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z352";  // 版本标记：Z352 = 修复语言几何锁改写房舍表列宽 + BU 显示文字归一化，动态表头/列宽真正生效
+const PERM_BUILD = "build 2026-12-03-Z353";  // 版本标记：Z353 = 房舍列减半/操作列加倍，后缀浮层挂 body 切语言保持打开
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28370,22 +28370,11 @@ function ibHousePhCellHtml(i, r) {
   var val = String(r.houseType || '');
   var base = val.replace(/-[a-z0-9]{1,4}$/i, '');
   var tip = ibL('需要增加后缀吗？', 'Add a suffix?', 'Thêm hậu tố?');
-  var title = ibL('为猪舍添加后缀', 'Add house suffix', 'Thêm hậu tố chuồng');
-  var ph = ibL('输入后缀（小写字母/数字，最多4位）', 'Enter suffix (lowercase/digits, max 4)', 'Nhập hậu tố (chữ thường/số, tối đa 4)');
-  var sv = ibL('保存', 'Save', 'Lưu'), cv = ibL('清除', 'Clear', 'Xóa'), ex = ibL('退出', 'Exit', 'Thoát');
   return '<div class="ib-house-ph-wrap">' +
     '<button type="button" class="ib-house-suffix-plus" title="' + escBd(tip) + '"' +
       ' style="display:' + (val ? 'inline-flex' : 'none') + '" onclick="ibHouseSuffixOpen(event,this,' + i + ')">+</button>' +
     '<select data-base-house="' + escBd(base) + '" onchange="ibHousePhChange(this,' + i + ')">' + ibHouseTypeOptions(val) + '</select>' +
-    '</div><div class="ib-house-suffix-pop" style="display:none">' +
-    '<div class="ib-house-suffix-pop-title">' + escBd(title) + '</div>' +
-    '<div class="ib-house-suffix-pop-row"><span class="ib-house-suffix-dash">-</span>' +
-      '<input class="ib-house-suffix-input" type="text" maxlength="4" placeholder="' + escBd(ph) + '"></div>' +
-    '<div class="ib-house-suffix-pop-btns">' +
-      '<button type="button" class="ib-house-suffix-btn" data-act="save" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(sv) + '</button>' +
-      '<button type="button" class="ib-house-suffix-btn" data-act="clear" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(cv) + '</button>' +
-      '<button type="button" class="ib-house-suffix-btn" data-act="exit" onclick="ibHouseSuffixAction(event,this,' + i + ')">' + escBd(ex) + '</button>' +
-    '</div></div>';
+    '</div>';
 }
 function ibHousePhChange(sel, i) {
   var base = String(sel.value || '').replace(/-[a-z0-9]{1,4}$/i, '');
@@ -28394,23 +28383,60 @@ function ibHousePhChange(sel, i) {
   if (plus) plus.style.display = sel.value ? 'inline-flex' : 'none';
   ibHouseField(i, 'houseType', sel.value);
 }
+function ibHouseSuffixPop() {
+  if (!window.__ibHouseSuffixPop) {
+    var d = document.createElement('div');
+    d.className = 'ib-house-suffix-pop';
+    d.style.display = 'none';
+    d.innerHTML = '<div class="ib-house-suffix-pop-title"></div>' +
+      '<div class="ib-house-suffix-pop-row"><span class="ib-house-suffix-dash">-</span>' +
+        '<input class="ib-house-suffix-input" type="text" maxlength="4"></div>' +
+      '<div class="ib-house-suffix-pop-btns">' +
+        '<button type="button" class="ib-house-suffix-btn" data-act="save"></button>' +
+        '<button type="button" class="ib-house-suffix-btn" data-act="clear"></button>' +
+        '<button type="button" class="ib-house-suffix-btn" data-act="exit"></button>' +
+      '</div>';
+    document.body.appendChild(d);
+    window.__ibHouseSuffixPop = d;
+    ibHouseLocalizeSuffixPop();
+  }
+  return window.__ibHouseSuffixPop;
+}
+function ibHouseLocalizeSuffixPop() {
+  var pop = window.__ibHouseSuffixPop;
+  if (!pop) return;
+  var t = pop.querySelector('.ib-house-suffix-pop-title');
+  if (t) t.textContent = ibL('为猪舍添加后缀', 'Add house suffix', 'Thêm hậu tố chuồng');
+  var inp = pop.querySelector('.ib-house-suffix-input');
+  if (inp) inp.placeholder = ibL('输入后缀（小写字母/数字，最多4位）', 'Enter suffix (lowercase/digits, max 4)', 'Nhập hậu tố (chữ thường/số, tối đa 4)');
+  var map = { save:['保存','Save','Lưu'], clear:['清除','Clear','Xóa'], exit:['退出','Exit','Thoát'] };
+  var btns = pop.querySelectorAll('.ib-house-suffix-btn');
+  for (var i = 0; i < btns.length; i++) {
+    var a = btns[i].getAttribute('data-act'), m = map[a];
+    if (m) btns[i].textContent = ibL(m[0], m[1], m[2]);
+  }
+}
 function ibHouseSuffixOpen(e, btn, i) {
   e.stopPropagation();
-  var td = btn.closest('td'); if (!td) return;
-  var pop = td.querySelector('.ib-house-suffix-pop'); if (!pop) return;
-  if (pop.style.display === 'block') { pop.style.display = 'none'; return; }
-  Array.prototype.forEach.call(document.querySelectorAll('.ib-house-suffix-pop'), function (p) { p.style.display = 'none'; });
+  var pop = ibHouseSuffixPop();
+  if (pop.style.display === 'block' && String(pop.getAttribute('data-row')) === String(i)) {
+    pop.style.display = 'none'; return;
+  }
   var r = btn.getBoundingClientRect();
+  pop.setAttribute('data-row', String(i));
   pop.style.position = 'fixed'; pop.style.left = (r.right + 4) + 'px'; pop.style.top = r.top + 'px';
   pop.style.display = 'block';
+  ibHouseLocalizeSuffixPop();
   var inp = pop.querySelector('.ib-house-suffix-input'); if (inp) { inp.value = ''; inp.focus(); }
 }
 function ibHouseSuffixAction(e, btn, i) {
   e.stopPropagation();
-  var pop = btn.closest('.ib-house-suffix-pop'); if (!pop) return;
-  var td = pop.parentNode, sel = td.querySelector('select');
+  var pop = ibHouseSuffixPop();
+  var row = pop.getAttribute('data-row') || String(i);
+  var sel = document.querySelector('.ib-house-table td[data-col="1"][data-row="' + row + '"] select');
   var inp = pop.querySelector('.ib-house-suffix-input'), act = btn.getAttribute('data-act');
   if (act === 'save') {
+    if (!sel) { pop.style.display = 'none'; return; }
     var sf = inp ? String(inp.value || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) : '';
     var b0 = sel.getAttribute('data-base-house') || String(sel.value || '');
     var nv = sf ? b0 + '-' + sf : b0;
@@ -28418,8 +28444,8 @@ function ibHouseSuffixAction(e, btn, i) {
     for (var k = 0; k < sel.options.length; k++) { if (sel.options[k].value === nv) { exists = true; break; } }
     if (!exists) { var op = document.createElement('option'); op.value = nv; op.textContent = nv; sel.appendChild(op); }
     sel.value = nv;
-    ibHouseField(i, 'houseType', nv);
-    var plus = td.querySelector('.ib-house-suffix-plus'); if (plus) plus.style.display = 'inline-flex';
+    ibHouseField(parseInt(row, 10), 'houseType', nv);
+    var plus = sel.parentNode.querySelector('.ib-house-suffix-plus'); if (plus) plus.style.display = 'inline-flex';
     pop.style.display = 'none';
   } else if (act === 'clear') { if (inp) { inp.value = ''; inp.focus(); } }
   else { pop.style.display = 'none'; }
@@ -28427,12 +28453,16 @@ function ibHouseSuffixAction(e, btn, i) {
 if (!window.__ibSuffixCloseInit) {
   window.__ibSuffixCloseInit = true;
   document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button,a');
+    if (b && /lang/i.test(b.id || '')) return;   /* 切语言不算点外面，浮层保持打开 */
     if (e.target.closest && e.target.closest('.ib-house-suffix-plus')) return;
-    Array.prototype.forEach.call(document.querySelectorAll('.ib-house-suffix-pop'), function (p) {
-      if (p.style.display === 'none') return;
-      if (e.target.closest && e.target.closest('.ib-house-suffix-pop') === p) return;
-      p.style.display = 'none';
-    });
+    var pop = window.__ibHouseSuffixPop;
+    if (!pop || pop.style.display === 'none') return;
+    if (e.target.closest && e.target.closest('.ib-house-suffix-pop') === pop) return;
+    pop.style.display = 'none';
+  });
+  document.addEventListener('app:langchange', function () {
+    try { ibHouseLocalizeSuffixPop(); } catch (e) {}
   });
 }
 function ibHouseFocusable(td) { return td ? td.querySelector('input:not([readonly]):not(.ib-house-suffix-input),select') : null; }
@@ -28503,7 +28533,7 @@ function ibHouseBuHouseLabel() {
   return m[bu] || m.others;
 }
 function ibHouseColgroupHtml() {
-  var ws = ['3.6%','33%','12.6%','9.85%','9.85%','9.85%','9.85%','9%','0.8%','0.8%','0.8%'], h = '<colgroup>';
+  var ws = ['4.4%','16.5%','15.3%','12%','12%','12%','12%','11%','1.6%','1.6%','1.6%'], h = '<colgroup>';
   ws.forEach(function (w, i) {
     if (!IB_HOUSE_COLS.info && i >= 4 && i <= 6) return;
     h += '<col style="width:' + w + '">';
@@ -28547,7 +28577,7 @@ function ibHouseTableHtml() {
         (last ? ' ib-house-group-last' : '') + '" data-group="' + escBd(g.group) + '">';
       if (first) {
         h += '<td data-col="0"' + rs + hov + '>' + g.displayNo + '</td>' +
-          '<td data-col="1"' + rs + hov + '>' + ibHousePhCellHtml(i, r) + '</td>' +
+          '<td data-col="1" data-row="' + i + '"' + rs + hov + '>' + ibHousePhCellHtml(i, r) + '</td>' +
           '<td data-col="2"' + rs + hov + '>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
           '<td data-col="3" class="hcell-info"' + rs + hov + '>' + ibHouseInp(i, 'units', r.units, true, true) + '</td>' +
           '<td data-col="4" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'length', r.length, true, false) + '</td>' +
@@ -28976,6 +29006,8 @@ function applyInstallLang() {
       ibRenderProjDetailHead(IB_CUR_DETAIL_PROJ);
       ibRenderProjDetailTabs();
       ibRenderProjDetailBody();
+      /* ★IB-SUFFIX-KEEPOPEN-20261203★ 浮层挂在 body 上，重绘表格不关闭，只原地换文字 */
+      try { ibHouseLocalizeSuffixPop(); } catch (e) {}
     } catch (e) {}
   }
   // ★INST-LIB-PORT-20261125★ 若停留在项目资料文件管理器，原地三语刷新
