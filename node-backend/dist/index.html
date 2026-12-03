@@ -3064,10 +3064,11 @@ function _ovLoadChartLib(cb){
   .ib-vis-house-head { font-size:13px; font-weight:800; color:#333; margin:8px 0; }
   .ib-vis-house-head span { color:#888; font-weight:600; }
   .ib-vis-bldg-wrap { display:flex; flex-wrap:wrap; gap:8px; }
-  .ib-vis-bldg { min-width:88px; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #cfd6e0; border-radius:8px; background:#fff; padding:6px 8px; font-size:12px; cursor:pointer; user-select:none; position:relative; }
+  .ib-vis-bldg { min-width:88px; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #000; border-radius:8px; background:#fff; padding:6px 8px; font-size:12px; cursor:pointer; user-select:none; position:relative; }
   .ib-vis-bldg:hover { box-shadow:0 0 0 2px rgba(229,57,53,.25); }
   .ib-vis-bldg-sel { outline:3px solid #111; outline-offset:1px; }
-  .ib-vis-bldg-zone { color:#fff; }
+  /* ★IB-VIS-BLACKBORDER-20261203★ 归区卡片的内联 border-color 也要压成黑色，否则被背景同色吃掉 */
+  .ib-vis-bldg-zone { color:#fff; border-color:#000 !important; }
   .ib-vis-layout { margin-top:20px; }
   .ib-vis-layout-title { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:15px; font-weight:800; color:#1e5fa8; border-left:4px solid #e53935; padding-left:10px; margin-bottom:12px; }
   .ib-vis-layout-filters { display:flex; gap:8px; flex-wrap:wrap; }
@@ -17885,7 +17886,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z361";  // 版本标记：Z361 = 房舍表下新增安装规划可视化图（12区/12色/归区按钮/按区排布）
+const PERM_BUILD = "build 2026-12-03-Z362";  // 版本标记：Z362 = 安装规划可视化图所有卡统一细黑色边框
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
