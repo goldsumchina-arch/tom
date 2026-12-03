@@ -3001,8 +3001,8 @@ function _ovLoadChartLib(cb){
   .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
-  .ib-house-op { display:inline-flex; gap:4px; }
-  .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:6px; padding:1px 4px; font-size:10px; cursor:pointer; }
+  .ib-house-op { display:inline-flex; gap:1px; }
+  .ib-house-op button { border:1px solid #d9e2ec; background:#fff; color:#3b5876; border-radius:4px; padding:0; min-width:14px; height:18px; font-size:9px; cursor:pointer; }
   .ib-house-op button:hover { border-color:#e53935; color:#e53935; }
   .ib-house-table tr.ib-house-group-first > td { border-top:3px solid #000; }
   .ib-house-table tr.ib-house-group-last > td { border-bottom:3px solid #000; }
@@ -17813,7 +17813,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z349";  // 版本标记：Z349 = 删打印按钮、Excel方向键/悬停聚焦、列宽重排、详情卡片加宽
+const PERM_BUILD = "build 2026-12-03-Z350";  // 版本标记：Z350 = 操作列再缩60%、房舍列加宽50%、房舍表头按业务单元三语联动
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28377,8 +28377,22 @@ function ibHouseInp(i, f, v, num, intOnly) {
   return '<input class="' + (num ? 'ib-house-num' : '') + '" value="' + escBd(val) + '"' +
     ' onkeydown="ibHouseKeyNav(event,this)"' + ev + '>';
 }
+function ibHouseBuHouseLabel() {
+  var bu = String(ibHouseCurrentBu() || '');
+  var m = {
+    pig_farm:['猪舍','Pig house','Chuồng heo'],
+    broiler_farm:['肉鸡舍','Broiler house','Chuồng gà thịt'],
+    chicken_egg_farm:['蛋鸡舍','Layer house','Chuồng gà đẻ'],
+    breeder_farm:['种鸡舍','Breeder house','Chuồng gà giống'],
+    duck_farm:['肉鸭舍','Broiler duck house','Chuồng vịt thịt'],
+    duck_egg_farm:['蛋鸭舍','Laying duck house','Chuồng vịt đẻ'],
+    breeder_duck_farm:['种鸭舍','Breeder duck house','Chuồng vịt giống'],
+    others:['房舍','House','Chuồng']
+  };
+  return m[bu] || m.others;
+}
 function ibHouseColgroupHtml() {
-  var ws = ['4%','22%','14%','11%','11%','11%','11%','10%','2%','2%','2%'], h = '<colgroup>';
+  var ws = ['3.6%','33%','12.6%','9.85%','9.85%','9.85%','9.85%','9%','0.8%','0.8%','0.8%'], h = '<colgroup>';
   ws.forEach(function (w, i) {
     if (!IB_HOUSE_COLS.info && i >= 4 && i <= 6) return;
     h += '<col style="width:' + w + '">';
@@ -28393,12 +28407,13 @@ function ibHouseTableHtml() {
     return '<span class="ib-house-col-toggle" onclick="ibHouseToggleGroup(\'' + k + '\')">' +
       (IB_HOUSE_COLS[k] ? '−' : '+') + '</span>' + label;
   };
+  var houseLabel = ibHouseBuHouseLabel();
   var h = '<div class="ib-house-wrap"><div class="ib-house-toolbar">' +
     '<button class="ib-house-btn" onclick="ibHouseAdd()">+ ' + t('新增行', 'Add row', 'Thêm dòng') + '</button>' +
     '<button class="ib-house-btn primary" onclick="ibHouseSave()">' + t('保存', 'Save', 'Lưu') + '</button>' +
     '</div><table class="' + cls + '">' + ibHouseColgroupHtml() + '<thead><tr>' +
     '<th rowspan="2">' + t('序号', 'No.', 'STT') + '</th>' +
-    '<th rowspan="2">' + t('房舍', 'House', 'Chuồng') + '</th>' +
+    '<th rowspan="2">' + escBd(ibL(houseLabel[0], houseLabel[1], houseLabel[2])) + '</th>' +
     '<th rowspan="2">' + t('房舍编号', 'House No.', 'Số chuồng') + '</th>' +
     '<th colspan="' + infoSpan + '" class="hcell-info">' + tog('info', t('房舍信息', 'House info', 'Thông tin chuồng')) + '</th>' +
     '<th colspan="3" class="hcell-ops">' + t('操作', 'Action', 'Thao tác') + '</th>' +
