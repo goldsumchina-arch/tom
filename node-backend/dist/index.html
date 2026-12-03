@@ -2993,6 +2993,19 @@ function _ovLoadChartLib(cb){
   .ib-house-btn.primary { background:#e53935; border-color:#e53935; color:#fff; }
   .ib-house-btn.primary:hover { background:#c62828; color:#fff; }
   .ib-house-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+  /* ★IB-HOUSE-PCT-20261203★ 必须 !important：LG.freezeTable 会给 <col> 写回 px 内联宽度 */
+  .ib-house-table colgroup col { width:auto !important; }
+  .ib-house-table colgroup col:nth-child(1)  { width:3.6%  !important; }
+  .ib-house-table colgroup col:nth-child(2)  { width:33%   !important; }
+  .ib-house-table colgroup col:nth-child(3)  { width:12.6% !important; }
+  .ib-house-table colgroup col:nth-child(4)  { width:9.85% !important; }
+  .ib-house-table colgroup col:nth-child(5)  { width:9.85% !important; }
+  .ib-house-table colgroup col:nth-child(6)  { width:9.85% !important; }
+  .ib-house-table colgroup col:nth-child(7)  { width:9.85% !important; }
+  .ib-house-table colgroup col:nth-child(8)  { width:9%    !important; }
+  .ib-house-table colgroup col:nth-child(9)  { width:0.8%  !important; }
+  .ib-house-table colgroup col:nth-child(10) { width:0.8%  !important; }
+  .ib-house-table colgroup col:nth-child(11) { width:0.8%  !important; }
   .ib-house-table th, .ib-house-table td { border:1px solid #d9e2ec; padding:4px; text-align:center; word-break:break-word; }
   .ib-house-table thead tr:first-child th { background:#e53935; color:#fff; font-weight:700; }
   .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
@@ -12443,7 +12456,7 @@ window.LG = (function () {
        豁免后列宽交给 CSS 的百分比（合计 100%），表格严格填满容器、永不横向溢出。 */
     if (tbl.classList && (tbl.classList.contains('cp-table') || tbl.classList.contains('cm-pay-table')
         || tbl.classList.contains('cpc-ledger') || tbl.classList.contains('ben-card-table')
-        || tbl.classList.contains('appr-table'))) {
+        || tbl.classList.contains('appr-table') || tbl.classList.contains('ib-house-table'))) {
       var cgx = tbl.querySelector('colgroup');
       if (cgx) {
         var colx = cgx.querySelectorAll('col');
@@ -17825,7 +17838,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z351";  // 版本标记：Z351 = 房舍列加入蓝色+后缀按钮与三语后缀浮层（参考 choice-lite，未改动其代码）
+const PERM_BUILD = "build 2026-12-03-Z352";  // 版本标记：Z352 = 修复语言几何锁改写房舍表列宽 + BU 显示文字归一化，动态表头/列宽真正生效
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28295,9 +28308,26 @@ function ibHouseGroupInfo() {
   });
   return groups;
 }
+function ibHouseBuKey(v) {
+  var s = String(v == null ? '' : v).trim();
+  var m = {
+    'pig_farm':'pig_farm','猪场':'pig_farm','Pig Farm':'pig_farm','Trại lợn':'pig_farm',
+    'broiler_farm':'broiler_farm','肉鸡场':'broiler_farm','Broiler Farm':'broiler_farm','Trại gà thịt':'broiler_farm',
+    'chicken_egg_farm':'chicken_egg_farm','蛋鸡场':'chicken_egg_farm','Chicken Egg Farm':'chicken_egg_farm','Trại gà đẻ':'chicken_egg_farm',
+    'breeder_farm':'breeder_farm','种鸡场':'breeder_farm','Breeder Farm':'breeder_farm','Trại gà giống':'breeder_farm',
+    'duck_farm':'duck_farm','肉鸭场':'duck_farm','Duck Farm':'duck_farm','Trại vịt thịt':'duck_farm',
+    'duck_egg_farm':'duck_egg_farm','蛋鸭场':'duck_egg_farm','Duck Egg Farm':'duck_egg_farm','Trại vịt đẻ':'duck_egg_farm',
+    'breeder_duck_farm':'breeder_duck_farm','种鸭场':'breeder_duck_farm','Breeder Duck Farm':'breeder_duck_farm','Trại vịt giống':'breeder_duck_farm',
+    'others':'others','其他':'others'
+  };
+  return m[s] || s;
+}
 function ibHouseCurrentBu() {
   var p = IB_CUR_DETAIL_PROJ;
-  return (p && (p.bu || p.doc_remark)) || '';
+  if (!p) return '';
+  var d = String(p.doc_remark || '').trim();
+  if (/^[a-z][a-z_]*$/.test(d)) return ibHouseBuKey(d);
+  return ibHouseBuKey(p.bu || d);
 }
 function ibHouseField(i, f, v) {
   if (IB_HOUSE_ROWS[i]) IB_HOUSE_ROWS[i][f] = v;
