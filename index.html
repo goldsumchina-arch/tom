@@ -3011,6 +3011,12 @@ function _ovLoadChartLib(cb){
   .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
   .ib-house-table input, .ib-house-table select { width:100%; box-sizing:border-box; border:1px solid #d9e2ec; border-radius:4px; padding:3px; font-size:12px; }
   .ib-house-table input.ib-house-num { text-align:center; }
+  .ib-house-unit-wrap { display:block; position:relative; width:100%; }
+  .ib-house-unit-wrap input { padding-right:20px !important; }
+  .ib-house-unit { position:absolute; right:5px; top:50%; transform:translateY(-50%); font-size:10px; color:#888; pointer-events:none; }
+  .ib-house-table tfoot td { background:#fff8e1; font-weight:700; color:#8a5a00; }
+  .ib-house-stats-label { text-align:right !important; }
+  .ib-house-stats-val { text-align:left !important; }
   .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
@@ -17839,7 +17845,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z358";  // 版本标记：Z358 = 修复后缀浮层保存/清除/退出按钮未绑定事件的根因
+const PERM_BUILD = "build 2026-12-03-Z359";  // 版本标记：Z359 = 房舍表底部理论统计行（栋数/总面积）与尺寸 m 单位
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28332,6 +28338,7 @@ function ibHouseCurrentBu() {
 }
 function ibHouseField(i, f, v) {
   if (IB_HOUSE_ROWS[i]) IB_HOUSE_ROWS[i][f] = v;
+  ibHouseUpdateStats();
 }
 // ★INSTALL-HOUSE-OPS-20261203★ 复制=新组，删除=禁首行（合并按钮及其逻辑已按用户要求移除）
 function ibHouseInsertAfterGroup(newRow, i) {
@@ -28519,14 +28526,41 @@ function ibHouseKeyNav(e, inp) {
   }
   if (target) { e.preventDefault(); e.stopPropagation(); target.focus(); }
 }
-function ibHouseInp(i, f, v, num, intOnly) {
+function ibHouseInp(i, f, v, num, intOnly, unit) {
   var val = num ? ibHouseNumFmt(v, intOnly) : String(v || '');
   var mode = intOnly ? '1' : '0';
   var ev = num
     ? ' oninput="ibHouseNumSanitize(this,' + mode + ')" onchange="ibHouseNumChange(this,' + i + ',\'' + f + '\',' + mode + ')"'
     : ' onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)"';
-  return '<input class="' + (num ? 'ib-house-num' : '') + '" value="' + escBd(val) + '"' +
+  var inp = '<input class="' + (num ? 'ib-house-num' : '') + '" value="' + escBd(val) + '"' +
     ' onkeydown="ibHouseKeyNav(event,this)"' + ev + '>';
+  if (!unit) return inp;
+  return '<span class="ib-house-unit-wrap">' + inp + '<span class="ib-house-unit">' + escBd(unit) + '</span></span>';
+}
+function ibHouseNumVal(v) { var f = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(f) ? f : 0; }
+function ibHouseStats() {
+  var houses = 0, area = 0;
+  IB_HOUSE_ROWS.forEach(function (r) {
+    var b = ibHouseNumVal(r.buildings), u = ibHouseNumVal(r.units) || 1;
+    var l = ibHouseNumVal(r.length), w = ibHouseNumVal(r.width);
+    houses += b; area += l * w * u * b;
+  });
+  return { houses:houses, area:area };
+}
+function ibHouseStatsFmt(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function ibHouseStatsFmtInt(v) { return Math.round(Number(v || 0)).toLocaleString('en-US'); }
+function ibHouseStatsText() {
+  var s = ibHouseStats();
+  return ibL('X栋数', 'Number of houses', 'Số tòa') + '：' + ibHouseStatsFmtInt(s.houses) + '　' +
+    ibL('总面积', 'Total area', 'Tổng diện tích') + '：' + ibHouseStatsFmt(s.area) + ' ㎡';
+}
+function ibHouseStatsHtml() {
+  return '<tfoot><tr><td colspan="3" class="ib-house-stats-label">' +
+    escBd(ibL('理论统计：', 'Theoretical stats:', 'Thống kê lý thuyết:')) + '</td>' +
+    '<td colspan="8" class="ib-house-stats-val" id="ibHouseStatsVal">' + escBd(ibHouseStatsText()) + '</td></tr></tfoot>';
+}
+function ibHouseUpdateStats() {
+  var el = document.getElementById('ibHouseStatsVal'); if (el) el.textContent = ibHouseStatsText();
 }
 function ibHouseBuHouseLabel() {
   var bu = String(ibHouseCurrentBu() || '');
@@ -28590,9 +28624,9 @@ function ibHouseTableHtml() {
           '<td data-col="1" data-row="' + i + '"' + rs + hov + '>' + ibHousePhCellHtml(i, r) + '</td>' +
           '<td data-col="2"' + rs + hov + '>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
           '<td data-col="3" class="hcell-info"' + rs + hov + '>' + ibHouseInp(i, 'units', r.units, true, true) + '</td>' +
-          '<td data-col="4" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'length', r.length, true, false) + '</td>' +
-          '<td data-col="5" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'width', r.width, true, false) + '</td>' +
-          '<td data-col="6" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'height', r.height, true, false) + '</td>' +
+          '<td data-col="4" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'length', r.length, true, false, 'm') + '</td>' +
+          '<td data-col="5" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'width', r.width, true, false, 'm') + '</td>' +
+          '<td data-col="6" class="hcell-info hcell-info3"' + rs + hov + '>' + ibHouseInp(i, 'height', r.height, true, false, 'm') + '</td>' +
           '<td data-col="7" class="hcell-info"' + rs + hov + '>' + ibHouseInp(i, 'buildings', r.buildings, true, true) + '</td>';
       }
       h += '<td data-col="8" class="hcell-ops" colspan="3"' + hov + '><span class="ib-house-op">' +
@@ -28601,7 +28635,7 @@ function ibHouseTableHtml() {
         '</span></td></tr>';
     });
   });
-  return h + '</tbody></table></div>';
+  return h + '</tbody>' + ibHouseStatsHtml() + '</table></div>';
 }
 function ibHouseToast(msg) { if (typeof showToast === 'function') showToast(msg); else alert(msg); }
 function ibHouseSave() {
