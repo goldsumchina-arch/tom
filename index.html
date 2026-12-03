@@ -3052,19 +3052,22 @@ function _ovLoadChartLib(cb){
   .ib-vis-question { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#eef7e9; border:1px solid #d6e8cc; border-radius:6px; padding:10px 12px; font-size:12px; color:#3b5876; margin-bottom:10px; }
   .ib-vis-question select { border:1px solid #cfd6e0; border-radius:12px; padding:5px 35px 5px 12px; font-size:12px; background:#fff; }
   .ib-vis-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .ib-vis-btn { border:1px solid #cfd6e0; border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; background:#fff; color:#333; }
+  .ib-vis-btn { border:1px solid #000; border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; background:#fff; color:#333; }
   .ib-vis-btn:hover { filter:brightness(.96); }
-  .ib-vis-btn-danger { background:#e53935; color:#fff; border-color:#e53935; }
+  .ib-vis-btn-danger { background:#e53935; color:#fff; border-color:#000; }
   .ib-vis-btn-ghost { background:#fff; color:#333; }
-  .ib-vis-btn-black { background:#263238; color:#fff; border-color:#263238; }
+  .ib-vis-btn-black { background:#263238; color:#fff; border-color:#000; }
   .ib-vis-btn-mini { padding:5px 10px; font-size:12px; border-radius:14px; }
-  .ib-vis-btn-mini.on { background:#e53935; color:#fff; border-color:#e53935; }
+  .ib-vis-btn-mini.on { background:#e53935; color:#fff; border-color:#000; }
   .ib-vis-hint { font-size:12px; color:#e53935; margin-bottom:14px; }
   .ib-vis-grid { display:flex; flex-direction:column; gap:10px; }
   .ib-vis-house-head { font-size:13px; font-weight:800; color:#333; margin:8px 0; }
   .ib-vis-house-head span { color:#888; font-weight:600; }
   .ib-vis-bldg-wrap { display:flex; flex-wrap:wrap; gap:8px; }
-  .ib-vis-bldg { min-width:88px; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #000; border-radius:8px; background:#fff; padding:6px 8px; font-size:12px; cursor:pointer; user-select:none; position:relative; }
+  /* ★IB-VIS-UNIFORMCARD-20261203★ 所有卡片统一固定宽高（按三语最长文案定宽），语言切换后跨度/高度不变；
+     文字最多两行、超出省略，完整文案放在 title 里 */
+  .ib-vis-bldg { width:136px; height:46px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid #000; border-radius:8px; background:#fff; padding:4px 6px; font-size:12px; line-height:1.15; cursor:pointer; user-select:none; position:relative; overflow:hidden; }
+  .ib-vis-bldg-txt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
   .ib-vis-bldg:hover { box-shadow:0 0 0 2px rgba(229,57,53,.25); }
   .ib-vis-bldg-sel { outline:3px solid #111; outline-offset:1px; }
   /* ★IB-VIS-BLACKBORDER-20261203★ 归区卡片的内联 border-color 也要压成黑色，否则被背景同色吃掉 */
@@ -3075,11 +3078,17 @@ function _ovLoadChartLib(cb){
   .ib-vis-zone-head { font-size:14px; font-weight:800; margin-bottom:6px; }
   .ib-vis-zone-head span { color:#888; font-weight:600; }
   .ib-vis-zone-summary { background:#f7f9fb; border:1px solid #e3e9f0; border-radius:6px; padding:8px 10px; font-size:12px; color:#3b5876; margin-bottom:8px; }
-  .ib-vis-bldg-gen { min-width:104px; min-height:58px; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:2px; font-size:11px; padding-top:16px; }
-  .ib-vis-pill { display:block; width:100%; height:4px; border-radius:2px; background:#e53935; }
-  .ib-vis-pct { position:absolute; top:4px; right:6px; font-size:10px; color:#fff; }
-  .ib-vis-pct-2 { top:16px; }
-  .ib-vis-seq { position:absolute; bottom:3px; right:6px; font-size:10px; opacity:.85; }
+  /* ★IB-VIS-PROGRESS-20261203★ 进度条卡片：左=发货、右=安装，每栏「标签 / 进度条 / 百分比」 */
+  .ib-vis-bldg-gen { width:136px; height:66px; box-sizing:border-box; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3px; font-size:11px; padding:4px 5px 3px; }
+  .ib-vis-prog { display:flex; gap:6px; width:100%; }
+  .ib-vis-prog-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
+  .ib-vis-prog-col.right { align-items:flex-end; }
+  .ib-vis-prog-k { font-size:10px; line-height:1; white-space:nowrap; }
+  .ib-vis-prog-bar { display:block; width:100%; height:4px; border-radius:2px; background:rgba(0,0,0,.28); overflow:hidden; }
+  .ib-vis-prog-bar i { display:block; height:100%; background:#e53935; width:0; }
+  .ib-vis-prog-v { font-size:10px; line-height:1; }
+  .ib-vis-prog-name { width:100%; padding:0 12px; box-sizing:border-box; text-align:center; font-size:11px; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+  .ib-vis-seq { position:absolute; bottom:2px; right:2px; font-size:9px; line-height:1; background:rgba(0,0,0,.35); border-radius:8px; padding:1px 5px; }
   /* ★IB-VIS-POLISH-20261203★ 补齐按区排布用到的容器/空态样式 */
   .ib-vis-house-group { display:block; }
   .ib-vis-zone-block { margin-bottom:18px; }
@@ -11776,6 +11785,11 @@ function setLangDebug(lang) {
     }
   }
 
+  // ★IB-VIS-TYPEI18N-20261203★ 安装详情（房舍表 + 安装规划可视化图）已打开时，切语言立即按新语言重绘
+  try {
+    if (document.getElementById('ibProjBody') && typeof ibRenderProjDetailBody === 'function') ibRenderProjDetailBody();
+  } catch (e) { console.warn('[lang] install detail repaint failed:', e); }
+
   // ---- 第三步：重活延后到下一帧，避免阻塞上面的 UI 更新 ----
   try {
     (window.requestAnimationFrame || window.setTimeout)(function () {
@@ -17886,7 +17900,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z362";  // 版本标记：Z362 = 安装规划可视化图所有卡统一细黑色边框
+const PERM_BUILD = "build 2026-12-03-Z363";  // 版本标记：Z363 = 可视化图按钮黑边/卡片统一宽度/进度条左发货右安装/去区域字样/三语补全
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28627,11 +28641,36 @@ function ibHouseVisSave() {
   p.__ibInstall.data.installZones = IB_HOUSE_VIS;
   ibHouseSave();
 }
+/* ★IB-VIS-TYPEI18N-20261203★ 房舍类型三语反查：录入值可能是中文/英文/越南语，
+   统一映射到当前语言，避免切到英文/越南语后「猪舍」这类文字不跟着翻译 */
+var IB_HOUSE_TYPE_IDX = null;
+function ibHouseTypeIdx() {
+  if (IB_HOUSE_TYPE_IDX) return IB_HOUSE_TYPE_IDX;
+  var m = {};
+  Object.keys(IB_BU_HOUSE_TYPES).forEach(function (bu) {
+    (IB_BU_HOUSE_TYPES[bu] || []).forEach(function (t) {
+      [t[0], t[1], t[2]].forEach(function (k) { if (k && !m[k]) m[k] = t; });
+    });
+  });
+  IB_HOUSE_TYPE_IDX = m;
+  return m;
+}
+function ibHouseTypeLabel(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (!s) return String(ibHouseBuHouseLabel()[0] || '');
+  var base = s, suffix = '';
+  var mm = s.match(/^(.*?)(-[A-Za-z0-9]+)$/);
+  if (mm) { base = mm[1]; suffix = mm[2]; }
+  var idx = ibHouseTypeIdx(), t = idx[base] || idx[s];
+  if (!t) return s;
+  var L = ibLang(), i = L === 'zh' ? 0 : (L === 'en' ? 1 : 2);
+  return String(t[i] || t[0] || base) + suffix;
+}
 function ibHouseVisHouses() {
   var out = [];
   IB_HOUSE_ROWS.forEach(function (r, ri) {
     var cnt = Math.max(0, Math.round(ibHouseNumVal(r.buildings)));
-    var name = String(r.houseType || '') || ibL('房舍', 'House', 'Chuồng');
+    var name = ibHouseTypeLabel(r.houseType);
     var loop = cnt > 0 ? cnt : 1;
     for (var j = 1; j <= loop; j++) {
       out.push({ key:'r' + ri + '#' + j, rowIndex:ri, seq:j, name:name,
@@ -28676,9 +28715,10 @@ function ibHouseVisToggleInstallZero() { IB_HOUSE_VIS.hideInstallZero = !IB_HOUS
 function ibHouseVisBldgHtml(h, zone, selected) {
   var color = zone ? IB_ZONE_COLORS[(zone - 1) % IB_ZONE_COLORS.length] : '';
   var cls = 'ib-vis-bldg' + (zone ? ' ib-vis-bldg-zone' : '') + (selected ? ' ib-vis-bldg-sel' : '');
-  var style = zone ? ('background:' + color + ';color:#fff;border-color:' + color + ';') : '';
-  var label = zone ? (ibL('区域', 'Zone', 'Khu') + zone + '·' + h.label) : h.label;
-  return '<div class="' + cls + '" style="' + style + '" data-key="' + escBd(h.key) + '" onclick="ibHouseVisToggle(this)">' + escBd(label) + '</div>';
+  var style = zone ? ('background:' + color + ';color:#fff;border-color:#000;') : '';
+  // ★IB-VIS-NOZONELABEL-20261203★ 卡片里不再写「区域N」，颜色已经代表所属区域
+  return '<div class="' + cls + '" style="' + style + '" data-key="' + escBd(h.key) + '" title="' + escBd(h.label) + '" onclick="ibHouseVisToggle(this)">' +
+    '<span class="ib-vis-bldg-txt">' + escBd(h.label) + '</span></div>';
 }
 function ibHouseVisHtml() {
   var vis = IB_HOUSE_VIS, houses = ibHouseVisHouses();
@@ -28690,7 +28730,7 @@ function ibHouseVisHtml() {
   for (var n = 1; n <= IB_ZONE_MAX; n++) h += '<option value="' + n + '"' + (n === vis.count ? ' selected' : '') + '>' + n + ' ' + ibL('个区域', 'zones', 'khu vực') + '</option>';
   h += '</select></div><div class="ib-vis-toolbar">';
   for (var z = 1; z <= vis.count; z++) {
-    h += '<button type="button" class="ib-vis-btn" style="background:' + IB_ZONE_COLORS[z-1] + ';color:#fff" onclick="ibHouseVisAssign(' + z + ')">' + ibL('归入区域', 'Assign to zone', 'Xếp vào khu') + z + '</button>';
+    h += '<button type="button" class="ib-vis-btn" style="background:' + IB_ZONE_COLORS[z-1] + ';color:#fff" onclick="ibHouseVisAssign(' + z + ')">' + ibL('归入区域', 'Assign to zone', 'Xếp vào khu') + ' ' + z + '</button>';
   }
   h += '<button type="button" class="ib-vis-btn ib-vis-btn-danger" onclick="ibHouseVisRemove()">' + ibL('移出所选', 'Remove selected', 'Bỏ khỏi khu') + '</button>' +
     '<button type="button" class="ib-vis-btn ib-vis-btn-ghost" onclick="ibHouseVisClear()">' + ibL('退出选择', 'Exit selection', 'Thoát chọn') + '</button>' +
@@ -28749,7 +28789,7 @@ function ibHouseVisLayoutHtml() {
     if (vis.hideInstallZero) list = list.filter(function (x) { return ibHouseVisPct(x, 'inst') > 0; });
     var color = IB_ZONE_COLORS[z-1];
     h += '<div class="ib-vis-zone-block"><div class="ib-vis-zone-head" style="color:' + color + '">' +
-      ibL('区域', 'Zone', 'Khu') + z + ' <span>(' + list.length + ibL('栋', ' buildings', ' tòa') + ')</span></div>';
+      ibL('区域', 'Zone', 'Khu') + ' ' + z + ' <span>(' + list.length + ibL('栋', ' buildings', ' tòa') + ')</span></div>';
     if (!list.length && all.length) {
       h += '<div class="ib-vis-zone-empty">' + ibL('本区房舍的发货/安装进度均为 0，已被过滤隐藏', 'All houses in this zone have 0 shipped/installed progress and are hidden by the filter', 'Tất cả chuồng trong khu đều có tiến độ giao/lắp bằng 0 nên đang bị ẩn') + '</div>';
     }
@@ -28763,17 +28803,27 @@ function ibHouseVisLayoutHtml() {
       });
       var parts = specOrder.map(function (sp) { return sp + '=' + specs[sp]; }).join('、');
       var shipAvg = Math.round(shipSum / list.length), instAvg = Math.round(instSum / list.length);
-      h += '<div class="ib-vis-zone-summary">' + list.length + ' ' + ibL('栋', 'buildings', 'tòa') + '：' + specOrder.length + ' ' + ibL('种规格', 'specs', 'loại') + '：' + parts +
-        '，共 ' + list.length + ' ' + ibL('栋', 'buildings', 'tòa') + ' (' + ibHouseStatsFmt(areaSum) + ' ㎡) · ' + ibL('发货', 'Shipped', 'Giao') + ' ' + shipAvg + '% · ' + ibL('安装', 'Installed', 'Lắp') + ' ' + instAvg + '%</div>' +
+      h += '<div class="ib-vis-zone-summary">' + list.length + ' ' + ibL('栋', 'buildings', 'tòa') + ibL('：', ': ', ': ') + specOrder.length + ' ' + ibL('种规格', 'specs', 'loại') + ibL('：', ': ', ': ') + parts +
+        ibL('，共 ', ', total ', ', tổng ') + list.length + ' ' + ibL('栋', 'buildings', 'tòa') + ' (' + ibHouseStatsFmt(areaSum) + ' ㎡) · ' + ibL('发货', 'Shipped', 'Giao') + ' ' + shipAvg + '% · ' + ibL('安装', 'Installed', 'Lắp') + ' ' + instAvg + '%</div>' +
         '<div class="ib-vis-bldg-wrap ib-vis-bldg-wrap-gen">';
       list.forEach(function (x, si) {
         var sp1 = ibHouseVisPct(x, 'ship'), sp2 = ibHouseVisPct(x, 'inst');
-        h += '<div class="ib-vis-bldg ib-vis-bldg-zone ib-vis-bldg-gen" style="background:' + color + ';color:#fff;border-color:' + color + ';" data-key="' + escBd(x.key) + '" onclick="ibHouseVisToggle(this)">' +
-          '<span class="ib-vis-pill" style="width:' + sp1 + '%"></span>' +
-          '<span class="ib-vis-pct" title="' + ibL('发货进度', 'Shipped', 'Giao') + '">' + sp1 + '%</span>' +
-          '<span class="ib-vis-pct ib-vis-pct-2" title="' + ibL('安装进度', 'Installed', 'Lắp') + '">' + sp2 + '%</span>' +
-          '<span class="ib-vis-seq">' + (si + 1) + '</span>' +
-          escBd(ibL('区域', 'Zone', 'Khu') + z + '·' + x.label) + '</div>';
+        // ★IB-VIS-PROGRESS-20261203★ 左=发货、右=安装，各自「标签 / 进度条 / 百分比」；卡片内不再写「区域N」
+        h += '<div class="ib-vis-bldg ib-vis-bldg-zone ib-vis-bldg-gen" style="background:' + color + ';color:#fff;border-color:#000;" data-key="' + escBd(x.key) + '" title="' + escBd(x.label) + '" onclick="ibHouseVisToggle(this)">' +
+          '<div class="ib-vis-prog">' +
+            '<div class="ib-vis-prog-col">' +
+              '<span class="ib-vis-prog-k">' + ibL('发货', 'Shipped', 'Giao') + '</span>' +
+              '<span class="ib-vis-prog-bar"><i style="width:' + sp1 + '%"></i></span>' +
+              '<span class="ib-vis-prog-v">' + sp1 + '%</span>' +
+            '</div>' +
+            '<div class="ib-vis-prog-col right">' +
+              '<span class="ib-vis-prog-k">' + ibL('安装', 'Installed', 'Lắp') + '</span>' +
+              '<span class="ib-vis-prog-bar"><i style="width:' + sp2 + '%"></i></span>' +
+              '<span class="ib-vis-prog-v">' + sp2 + '%</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ib-vis-prog-name">' + escBd(x.label) + '</div>' +
+          '<span class="ib-vis-seq">' + (si + 1) + '</span></div>';
       });
       h += '</div>';
     }
