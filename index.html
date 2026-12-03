@@ -17806,7 +17806,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z345";  // 版本标记：Z345 = 操作按钮逻辑复刻 + 房舍信息只折叠长宽高三列
+const PERM_BUILD = "build 2026-12-03-Z346";  // 版本标记：Z346 = 修复房舍表格按钮状态重置/折叠列错位，去掉导出按钮
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28113,6 +28113,7 @@ function ibOpenProjDetail(id) {
   }
   IB_CUR_DETAIL_PROJ = p;
   IB_CUR_DETAIL_TAB = 'zone';
+  IB_HOUSE_INIT_PROJ = null;
   var wrap = document.getElementById('instProjListWrap');
   var det = document.getElementById('ibProjDetail');
   if (wrap) wrap.style.display = 'none';
@@ -28125,6 +28126,7 @@ function ibOpenProjDetail(id) {
 }
 function ibCloseProjDetail() {
   IB_CUR_DETAIL_PROJ = null;
+  IB_HOUSE_INIT_PROJ = null;
   var wrap = document.getElementById('instProjListWrap');
   var det = document.getElementById('ibProjDetail');
   if (wrap) wrap.style.display = '';
@@ -28212,7 +28214,7 @@ var IB_BU_HOUSE_TYPES = {
   ],
   others: [['其他房舍','Other house','Chuồng khác'], ['隔离舍','Isolation house','Chuồng cách ly']]
 };
-var IB_HOUSE_ROWS = [], IB_HOUSE_COLS = { info:true, ops:true }, IB_HOUSE_GROUP_SEQ = 0;
+var IB_HOUSE_ROWS = [], IB_HOUSE_COLS = { info:true, ops:true }, IB_HOUSE_GROUP_SEQ = 0, IB_HOUSE_INIT_PROJ = null;
 function ibHouseNextGroup() { IB_HOUSE_GROUP_SEQ++; return 'g' + Date.now() + '_' + IB_HOUSE_GROUP_SEQ; }
 function ibHouseNewRow(group) {
   return { group:group || ibHouseNextGroup(), houseType:'', houseNo:'', units:'', length:'', width:'',
@@ -28278,33 +28280,39 @@ function ibHouseTypeOptions(cur) {
 function ibHouseInp(i, f, v) {
   return '<input value="' + escBd(String(v || '')) + '" onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)">';
 }
+function ibHouseColgroupHtml() {
+  var ws = [46,150,110,90,90,90,90,90,54,54,54], h = '<colgroup>';
+  ws.forEach(function (w, i) {
+    if (!IB_HOUSE_COLS.info && i >= 4 && i <= 6) return;
+    h += '<col style="width:' + w + 'px">';
+  });
+  return h + '</colgroup>';
+}
 function ibHouseTableHtml() {
   var cls = 'ib-house-table' + (IB_HOUSE_COLS.info ? '' : ' hide-info') + (IB_HOUSE_COLS.ops ? '' : ' hide-ops');
   var t = function (z, e, v) { return escBd(ibL(z, e, v)); };
+  var infoSpan = IB_HOUSE_COLS.info ? 5 : 2;
   var tog = function (k, label) {
     return '<span class="ib-house-col-toggle" onclick="ibHouseToggleGroup(\'' + k + '\')">' +
       (IB_HOUSE_COLS[k] ? '−' : '+') + '</span>' + label;
   };
   var h = '<div class="ib-house-wrap"><div class="ib-house-toolbar">' +
     '<button class="ib-house-btn" onclick="ibHousePrint()">' + t('打印', 'Print', 'In') + '</button>' +
-    '<button class="ib-house-btn" onclick="ibHouseExport()">' + t('导出 xlsx', 'Export xlsx', 'Xuất xlsx') + '</button>' +
     '<button class="ib-house-btn" onclick="ibHouseAdd()">+ ' + t('新增行', 'Add row', 'Thêm dòng') + '</button>' +
     '<button class="ib-house-btn primary" onclick="ibHouseSave()">' + t('保存', 'Save', 'Lưu') + '</button>' +
-    '</div><table class="' + cls + '"><thead><tr>' +
+    '</div><table class="' + cls + '">' + ibHouseColgroupHtml() + '<thead><tr>' +
     '<th rowspan="2">' + t('序号', 'No.', 'STT') + '</th>' +
     '<th rowspan="2">' + t('房舍', 'House', 'Chuồng') + '</th>' +
     '<th rowspan="2">' + t('房舍编号', 'House No.', 'Số chuồng') + '</th>' +
-    '<th colspan="5" class="hcell-info">' + tog('info', t('房舍信息', 'House info', 'Thông tin chuồng')) + '</th>' +
-    '<th colspan="3" class="hcell-ops">' + tog('ops', t('操作', 'Action', 'Thao tác')) + '</th>' +
+    '<th colspan="' + infoSpan + '" class="hcell-info">' + tog('info', t('房舍信息', 'House info', 'Thông tin chuồng')) + '</th>' +
+    '<th colspan="3" class="hcell-ops">' + t('操作', 'Action', 'Thao tác') + '</th>' +
     '</tr><tr>' +
     '<th class="hcell-info">' + t('单元/栋', 'Unit/Building', 'Đơn vị/tòa') + '</th>' +
     '<th class="hcell-info hcell-info3">' + t('长/单元', 'Length/Unit', 'Dài/đơn vị') + '</th>' +
     '<th class="hcell-info hcell-info3">' + t('宽/单元', 'Width/Unit', 'Rộng/đơn vị') + '</th>' +
     '<th class="hcell-info hcell-info3">' + t('高/单元', 'Height/Unit', 'Cao/đơn vị') + '</th>' +
     '<th class="hcell-info">' + t('栋数/整场', 'Buildings/Total', 'Số tòa/toàn trại') + '</th>' +
-    '<th class="hcell-ops"></th>' +
-    '<th class="hcell-ops"></th>' +
-    '<th class="hcell-ops"></th>' +
+    '<th class="hcell-ops" colspan="3"></th>' +
     '</tr></thead><tbody>';
   IB_HOUSE_ROWS.forEach(function (r, i) {
     h += '<tr>' + '<td>' + (i + 1) + '</td>' +
@@ -28318,7 +28326,7 @@ function ibHouseTableHtml() {
       '<td class="hcell-ops"><span class="ib-house-op">' +
         '<button onclick="ibHouseCopy(' + i + ')" title="' + t('复制', 'Copy', 'Sao chép') + '">⧉</button>' +
         '<button onclick="ibHouseMerge(' + i + ')" title="' + t('合并', 'Merge', 'Gộp') + '">▦</button>' +
-        '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '"' + (i === 0 ? ' disabled' : '') + '>×</button>' +
+        '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '"' + (i === 0 ? ' disabled' : '') + '>🗑</button>' +
       '</span></td></tr>';
   });
   return h + '</tbody></table></div>';
@@ -28373,7 +28381,11 @@ function ibRenderProjDetailBody() {
     var buRaw1 = p.bu || p.doc_remark || '';
     var buTxt1 = (typeof buDisplay === 'function') ? buDisplay(buRaw1) : (buRaw1 || '—');
     buTxt1 = typeof escBd === 'function' ? escBd(String(buTxt1 || '—')) : String(buTxt1 || '—');
-    IB_HOUSE_ROWS = ibHouseNormRows((p.__ibInstall && p.__ibInstall.data && p.__ibInstall.data.houseEntries) || []);
+    // ★INSTALL-HOUSE-STATE-20261203★ 只在首次打开该项目时载入；后续重绘保留内存中的新增/复制/合并/删除结果
+    if (IB_HOUSE_INIT_PROJ !== p) {
+      IB_HOUSE_ROWS = ibHouseNormRows((p.__ibInstall && p.__ibInstall.data && p.__ibInstall.data.houseEntries) || []);
+      IB_HOUSE_INIT_PROJ = p;
+    }
     el.innerHTML = '<div class="ib-pd-info">' +
       '<div>' + ibL('项目名称', 'Project', 'Tên dự án') + '：' + escBd(String(ibName(p) || '')) + '</div>' +
       '<div>' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' +
@@ -28393,7 +28405,7 @@ function ibLoadInstallData() {
   list.forEach(function (p) {
     fetch('/api/install/mgmt?project_id=' + encodeURIComponent(p.id), { credentials: 'include' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.item) p.__ibInstall = j.item; })
+      .then(function (j) { if (j && j.item) { p.__ibInstall = j.item; if (p === IB_CUR_DETAIL_PROJ) IB_HOUSE_INIT_PROJ = null; } })
       .catch(function () {})
       .then(function () { if (--pending === 0) { ibRenderProjects(); ibRenderDetailProjects(); } });
   });
