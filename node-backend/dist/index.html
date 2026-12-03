@@ -3110,13 +3110,15 @@ function _ovLoadChartLib(cb){
   .ib-vis-bldg-wrap-gen { margin-top:4px; }
   .ib-vis-zone-empty { font-size:12px; color:#8a97a6; padding:6px 2px; }
   /* ★IB-VIS-ZONECFG-20261203★ 每个分区「一栋多单元/多层楼房」设置块（在可视化图折叠范围内） */
-  .ib-vis-mz { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fbfdff; }
+  /* ★IB-VIS-FIXEDGRID-20261203★ 三语切换不跳动：每行用固定列宽的 grid，
+     列宽按三语里最长的文案定死（不再由文字撑开），窄屏时整块横向滚动而不是各字段乱跳 */
+  .ib-vis-mz { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fbfdff; overflow-x:auto; }
   .ib-vis-mz-title { font-size:13px; font-weight:800; color:#1e5fa8; margin-bottom:6px; }
-  .ib-vis-mz-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 0; border-top:1px dashed #e8eef5; }
+  .ib-vis-mz-row { display:grid; grid-template-columns:76px 190px 62px 210px 68px 92px minmax(220px,1fr); align-items:center; gap:8px; min-width:960px; padding:6px 0; border-top:1px dashed #e8eef5; }
   .ib-vis-mz-title + .ib-vis-mz-row { border-top:0; }
-  .ib-vis-mz-zone { color:#fff; font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; border:1px solid #000; white-space:nowrap; }
-  .ib-vis-mz-lbl { font-size:12px; color:#3b5876; }
-  .ib-vis-mz select { border:1px solid #000; border-radius:12px; padding:3px 8px; font-size:12px; background:#fff; cursor:pointer; max-width:300px; }
+  .ib-vis-mz-zone { color:#fff; font-size:12px; font-weight:700; padding:2px 0; border-radius:10px; border:1px solid #000; white-space:nowrap; text-align:center; overflow:hidden; text-overflow:ellipsis; }
+  .ib-vis-mz-lbl { font-size:12px; color:#3b5876; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ib-vis-mz select { width:100%; min-width:0; border:1px solid #000; border-radius:12px; padding:3px 8px; font-size:12px; background:#fff; cursor:pointer; }
   /* ★IB-VIS-COMPOSE-20261203★ 「根据上述录入手动组合楼层&房舍的布置」区块 */
   .ib-vis-compose { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fffdf7; }
   .ib-vis-compose-title { font-size:13px; font-weight:800; color:#1e5fa8; }
@@ -17927,7 +17929,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z371";  // 版本标记：Z371 = 每区新增「房舍的布局」下拉（过道居中两侧房舍 / 过道在一端一侧房舍，三语）
+const PERM_BUILD = "build 2026-12-03-Z372";  // 版本标记：Z372 = 分区设置行改固定列宽网格，三语切换不再左右跳动
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
