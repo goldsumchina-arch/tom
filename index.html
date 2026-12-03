@@ -3015,6 +3015,7 @@ function _ovLoadChartLib(cb){
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
   .ib-house-ph-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; }
+  .ib-house-ph-wrap select { text-align:center; text-align-last:center; }
   .ib-house-suffix-plus { width:18px; height:18px; line-height:16px; text-align:center; border:1px solid #1f6feb; background:#1f6feb; color:#fff; border-radius:50%; font-size:13px; cursor:pointer; padding:0; display:none; align-items:center; justify-content:center; }
   .ib-house-suffix-plus:hover { background:#155bb5; }
   .ib-house-suffix-pop { position:fixed; z-index:1200; background:#fff; border:1px solid #cfd6e0; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18); padding:10px 12px; width:208px; }
@@ -17838,7 +17839,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z353";  // 版本标记：Z353 = 房舍列减半/操作列加倍，后缀浮层挂 body 切语言保持打开
+const PERM_BUILD = "build 2026-12-03-Z354";  // 版本标记：Z354 = 房舍下拉文字水平居中
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
