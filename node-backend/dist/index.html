@@ -3123,6 +3123,20 @@ function _ovLoadChartLib(cb){
   .ib-vis-compose { margin-top:16px; border:1px solid #e3e9f0; border-radius:8px; padding:10px 12px; background:#fffdf7; }
   .ib-vis-compose-title { font-size:13px; font-weight:800; color:#1e5fa8; }
   .ib-vis-compose-hint { margin-top:6px; font-size:12px; color:#8a97a6; }
+  /* ★IB-VIS-FLOORS-20261203★ 按「一栋的单元数/层数」自动铺楼层，房舍可在本区内拖动换层 */
+  .ib-vis-floor-zone { margin-top:12px; }
+  .ib-vis-floor-zone-head { font-size:13px; font-weight:800; margin-bottom:6px; }
+  .ib-vis-floor-zone-head span { color:#888; font-weight:600; }
+  .ib-vis-floor { border:1px solid #dfe6ee; border-radius:8px; background:#fff; margin-bottom:6px; padding:6px 8px; transition:box-shadow .12s, border-color .12s, background .12s; }
+  .ib-vis-floor.ib-vis-floor-over { border-color:#E53935; box-shadow:0 0 0 2px rgba(229,57,53,.35); background:#fff8f8; }
+  .ib-vis-floor-head { display:flex; align-items:center; gap:8px; font-size:12px; color:#3b5876; margin-bottom:4px; }
+  .ib-vis-floor-no { color:#fff; border:1px solid #000; border-radius:10px; padding:1px 9px; font-weight:700; white-space:nowrap; }
+  .ib-vis-floor-cnt { color:#8a97a6; }
+  .ib-vis-floor-body { display:flex; flex-wrap:wrap; gap:6px; min-height:32px; align-items:center; }
+  .ib-vis-fbldg { width:112px; height:30px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:1px solid #000; border-radius:6px; color:#fff; font-size:12px; cursor:grab; user-select:none; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:0 8px; }
+  .ib-vis-fbldg:active { cursor:grabbing; }
+  .ib-vis-fbldg-dragging { opacity:.45; }
+  .ib-vis-floor-empty { font-size:12px; color:#a8b4c2; }
   /* ★INST-LIB-PORT-20261125★ 项目专属资料文件管理器（完整模拟 choice-lite 独立项目资料） */
   .ib-lib { max-width:1180px; margin:0 auto; text-align:left; }
   .ib-lib-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -17929,7 +17943,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z372";  // 版本标记：Z372 = 分区设置行改固定列宽网格，三语切换不再左右跳动
+const PERM_BUILD = "build 2026-12-03-Z373";  // 版本标记：Z373 = 按每区层数自动铺楼层，房舍可在本区内拖动换层（存 zoneCfg.floors）
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28760,6 +28774,13 @@ function ibHouseVisZoneCfg(field, zone, val) {
   else if (field === 'layout') rec.layout = (val === 'end') ? 'end' : 'mid';
   else rec.multi = (val === 'yes') ? 'yes' : 'no';
   ibHouseVisSave();
+  // ★IB-VIS-FLOORS-20261203★ 层数一变立即重铺楼层：只替换组合区块，避免整页重绘跳回顶部
+  if (field === 'units') {
+    try {
+      var w = document.querySelector('.ib-vis-compose');
+      if (w) w.outerHTML = ibHouseVisComposeHtml();
+    } catch (e) { console.warn('[ib-vis] compose refresh failed:', e); }
+  }
 }
 function ibHouseVisZoneCfgHtml() {
   var vis = IB_HOUSE_VIS;
@@ -28794,15 +28815,102 @@ function ibHouseVisOrder() {
   ibHouseVisHouses().forEach(function (x) { if (order.indexOf(x.key) < 0) order.push(x.key); });
   return order;
 }
+/* ★IB-VIS-FLOORS-20261203★ 按每区「一栋的单元数/层数」自动铺楼层：
+   房舍默认按该区顺序均分到各层，用户可把房舍拖到本区的任意楼层，结果存 zoneCfg[z].floors。 */
+function ibHouseVisFloorMap(zone, list) {
+  var cfg = ibHouseVisZoneCfgRec(zone);
+  var layers = Math.max(1, Math.min(8, cfg.units));
+  var per = Math.max(1, Math.ceil(list.length / layers));
+  var map = {};
+  list.forEach(function (x, i) {
+    var f = parseInt((cfg.floors || {})[x.key], 10);
+    if (!(f >= 1 && f <= layers)) f = Math.min(layers, Math.floor(i / per) + 1);
+    map[x.key] = f;
+  });
+  return map;
+}
+function ibHouseVisFloorDragStart(e, el) {
+  var key = el.getAttribute('data-key');
+  try { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+  el.classList.add('ib-vis-fbldg-dragging');
+}
+function ibHouseVisFloorDragOver(e, el) {
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+  el.classList.add('ib-vis-floor-over');
+}
+function ibHouseVisFloorDragLeave(e, el) { el.classList.remove('ib-vis-floor-over'); }
+function ibHouseVisFloorDragEnd(e, el) {
+  el.classList.remove('ib-vis-fbldg-dragging');
+  var all = document.querySelectorAll('.ib-vis-floor.ib-vis-floor-over');
+  for (var i = 0; i < all.length; i++) all[i].classList.remove('ib-vis-floor-over');
+}
+function ibHouseVisFloorDrop(e, el) {
+  e.preventDefault(); e.stopPropagation();
+  el.classList.remove('ib-vis-floor-over');
+  var key = '';
+  try { key = e.dataTransfer.getData('text/plain'); } catch (err) {}
+  var z = parseInt(el.getAttribute('data-zone'), 10), f = parseInt(el.getAttribute('data-floor'), 10);
+  if (!key || !z || !f) return;
+  var vis = IB_HOUSE_VIS;
+  if (String(vis.assign[key] || '') !== String(z)) return;   // 只允许在本区内换层
+  var cfg = ibHouseVisZoneCfgRec(z);
+  cfg.floors = cfg.floors || {};
+  cfg.floors[key] = f;
+  ibHouseVisSave();
+  ibRenderProjDetailBody();
+}
 /* ★IB-VIS-COMPOSE-20261203★ 「根据上述录入手动组合楼层&房舍的布置」区块（三语，位于可视化图折叠范围内） */
 function ibHouseVisComposeHtml() {
-  return '<div class="ib-vis-compose">' +
-    '<div class="ib-vis-compose-title">' +
-      ibL('根据上述录入手动组合楼层&房舍的布置', 'Manually combine floors & houses based on the entries above', 'Kết hợp tầng & chuồng thủ công theo dữ liệu đã nhập ở trên') +
-    '</div>' +
-    '<div class="ib-vis-compose-hint">' +
-      ibL('按区域逐层组合房舍', 'Combine houses floor by floor for each zone', 'Kết hợp chuồng theo từng tầng cho mỗi khu') +
-    '</div></div>';
+  var vis = IB_HOUSE_VIS, houses = ibHouseVisHouses(), ord = ibHouseVisOrder();
+  var byZone = {};
+  houses.forEach(function (x) {
+    var z = parseInt(vis.assign[x.key] || 0, 10) || 0;
+    if (z > 0 && z <= vis.count) (byZone[z] || (byZone[z] = [])).push(x);
+  });
+  var h = '<div class="ib-vis-compose"><div class="ib-vis-compose-title">' +
+    ibL('根据上述录入手动组合楼层&房舍的布置', 'Manually combine floors & houses based on the entries above', 'Kết hợp tầng & chuồng thủ công theo dữ liệu đã nhập ở trên') +
+    '</div><div class="ib-vis-compose-hint">' +
+    ibL('按住房舍卡片拖到本区的其它楼层，即可调整它所属的楼层', 'Drag a house card to another floor in the same zone to move it', 'Kéo thẻ chuồng sang tầng khác trong cùng khu để đổi tầng') +
+    '</div>';
+  for (var z = 1; z <= vis.count; z++) {
+    var list = (byZone[z] || []).slice();
+    list.sort(function (a, b) {
+      var ia = ord.indexOf(a.key), ib = ord.indexOf(b.key);
+      if (ia < 0) ia = 1e9; if (ib < 0) ib = 1e9;
+      return ia - ib;
+    });
+    var cfg = ibHouseVisZoneCfgRec(z), layers = Math.max(1, Math.min(8, cfg.units));
+    var color = IB_ZONE_COLORS[z-1];
+    h += '<div class="ib-vis-floor-zone"><div class="ib-vis-floor-zone-head" style="color:' + color + '">' +
+      ibL('区域', 'Zone', 'Khu') + ' ' + z + ' · ' + layers + ' ' + ibL('层', 'floors', 'tầng') +
+      ' <span>(' + list.length + ibL('栋', ' buildings', ' tòa') + ')</span></div>';
+    if (!list.length) {
+      h += '<div class="ib-vis-floor-empty">' + ibL('本区暂无房舍', 'No houses in this zone yet', 'Khu này chưa có chuồng') + '</div></div>';
+      continue;
+    }
+    var map = ibHouseVisFloorMap(z, list);
+    for (var f = layers; f >= 1; f--) {
+      var keys = list.filter(function (x) { return map[x.key] === f; });
+      h += '<div class="ib-vis-floor" data-zone="' + z + '" data-floor="' + f + '"' +
+        ' ondragover="ibHouseVisFloorDragOver(event,this)" ondragleave="ibHouseVisFloorDragLeave(event,this)"' +
+        ' ondrop="ibHouseVisFloorDrop(event,this)">' +
+        '<div class="ib-vis-floor-head"><span class="ib-vis-floor-no" style="background:' + color + '">' +
+          ibL('楼层', 'Floor', 'Tầng') + ' ' + f + '</span>' +
+          '<span class="ib-vis-floor-cnt">' + keys.length + ibL('栋', ' buildings', ' tòa') + '</span></div>' +
+        '<div class="ib-vis-floor-body">';
+      keys.forEach(function (x) {
+        h += '<div class="ib-vis-fbldg" draggable="true" data-key="' + escBd(x.key) + '"' +
+          ' title="' + escBd(x.label) + '" style="background:' + color + ';"' +
+          ' ondragstart="ibHouseVisFloorDragStart(event,this)" ondragend="ibHouseVisFloorDragEnd(event,this)">' +
+          escBd(x.label) + '</div>';
+      });
+      if (!keys.length) h += '<span class="ib-vis-floor-empty">' + ibL('拖房舍到这里', 'Drop houses here', 'Kéo chuồng vào đây') + '</span>';
+      h += '</div></div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
 }
 /* ★IB-VIS-MULTIDRAG-20261203★ 多选拖拽：被拖的卡片若在选中集合里，则【整组一起移动】；
    跨区时整组一起改归属区；组内相对顺序沿用它们在 order 里的现有次序。
