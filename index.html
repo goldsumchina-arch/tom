@@ -17779,7 +17779,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-02-Z340";  // 版本标记：Z340 = 安装管理日历假日图例默认展开，进入时重置为展开
+const PERM_BUILD = "build 2026-12-03-Z341";  // 版本标记：Z341 = 项目专属资料卡片增加签约项目业务单元
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -27512,6 +27512,10 @@ function ibRenderDetailProjects() {
     // ★INSTALL-CARD-SALESPRODUCT-20261125★ 卡片信息与签约项目「销售产品」一一对应
     var sp = (typeof salesProductDisplay === 'function') ? salesProductDisplay(p.sales_product) : (p.sales_product || '');
     sp = typeof escBd === 'function' ? escBd(sp || '—') : String(sp || '—');
+    // ★PROJECT-CARD-BU-20261203★ 与签约项目「业务单元」一一对应（doc_remark → buDisplay）
+    var buRaw = p.bu || p.doc_remark || '';
+    var buTxt = (typeof buDisplay === 'function') ? buDisplay(buRaw) : (buRaw || '—');
+    buTxt = typeof escBd === 'function' ? escBd(String(buTxt || '—')) : String(buTxt || '—');
     // 后期对接安装分区：优先取安装管理接口返回值，其次取签约项目字段；都没有则显示「未分区」
     var zoneRaw = (p.inst_zone || p.install_zone || p.installZone ||
       (p.__ibInstall && (p.__ibInstall.zone || p.__ibInstall.install_zone)) || '');
@@ -27523,6 +27527,7 @@ function ibRenderDetailProjects() {
       '<div class="inst-proj-name">' + nm + ' · ' + prov + '</div>' +
       '<span class="inst-proj-contract">' + d.contractNo + ' ' + (cno || '—') + '</span>' +
       '<div class="inst-proj-stat">' + ibL('销售产品', 'Sales Product', 'Sản phẩm bán') + '：' + sp + '</div>' +
+      '<div class="inst-proj-stat">' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' + buTxt + '</div>' +
       '<div class="inst-proj-stat">' + ibL('房舍数量', 'House count', 'Số chuồng') + '：' + (st.houses || 0) +
         ' ' + ibL('栋', 'buildings', 'tòa') + '</div>' +
       '<div class="inst-proj-stat">' + ibL('安装分区', 'Installation zone', 'Khu lắp đặt') + '：' + zoneTxt + '</div>' +
