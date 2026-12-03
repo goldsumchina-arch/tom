@@ -2997,6 +2997,7 @@ function _ovLoadChartLib(cb){
   .ib-house-table thead tr:first-child th { background:#e53935; color:#fff; font-weight:700; }
   .ib-house-table thead tr:nth-child(2) th { background:#f5f7fa; color:#3b5876; font-weight:600; }
   .ib-house-table input, .ib-house-table select { width:100%; box-sizing:border-box; border:1px solid #d9e2ec; border-radius:4px; padding:3px; font-size:12px; }
+  .ib-house-table input.ib-house-num { text-align:center; }
   .ib-house-table.hide-info .hcell-info3, .ib-house-table.hide-ops .hcell-ops { display:none; }
   .ib-house-op button:disabled { opacity:.35; cursor:not-allowed; }
   .ib-house-col-toggle { float:right; cursor:pointer; font-size:11px; color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:8px; padding:0 5px; }
@@ -17812,7 +17813,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z347";  // 版本标记：Z347 = 房舍表同组 rowspan 合并/按组编号/分组黑框/两位小数千分位/操作列 142px
+const PERM_BUILD = "build 2026-12-03-Z348";  // 版本标记：Z348 = 单元/栋数与栋数/整场整数居中、长宽高居中、移除合并按钮及逻辑
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28244,24 +28245,30 @@ function ibHouseNormRows(rows) {
     return o;
   });
 }
-function ibHouseNumRaw(v) {
+function ibHouseNumRaw(v, intOnly) {
+  if (intOnly) {
+    var s = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.]/g, '');
+    var p = s.indexOf('.');
+    return p >= 0 ? s.slice(0, p) : s;
+  }
   var raw = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.]/g, '');
   var d = raw.indexOf('.');
   if (d >= 0) raw = raw.slice(0, d) + '.' + raw.slice(d + 1).replace(/\./g, '').slice(0, 2);
   return raw;
 }
-function ibHouseNumFmt(v) {
-  var raw = ibHouseNumRaw(v);
+function ibHouseNumFmt(v, intOnly) {
+  var raw = ibHouseNumRaw(v, intOnly);
   if (raw === '') return '';
+  if (intOnly) return parseInt(raw, 10).toLocaleString('en-US');
   var d = raw.indexOf('.'), ip = d >= 0 ? raw.slice(0, d) : raw, dp = d >= 0 ? raw.slice(d + 1) : '';
   ip = ip === '' ? '0' : ip;
   ip = parseInt(ip, 10).toLocaleString('en-US');
   dp = dp.slice(0, 2); dp = dp.length === 1 ? dp + '0' : (dp || '00');
   return ip + '.' + dp;
 }
-function ibHouseNumSanitize(inp) { inp.value = ibHouseNumRaw(inp.value); }
-function ibHouseNumChange(inp, i, f) {
-  ibHouseField(i, f, ibHouseNumFmt(inp.value));
+function ibHouseNumSanitize(inp, intOnly) { inp.value = ibHouseNumRaw(inp.value, intOnly); }
+function ibHouseNumChange(inp, i, f, intOnly) {
+  ibHouseField(i, f, ibHouseNumFmt(inp.value, intOnly));
   inp.value = IB_HOUSE_ROWS[i] ? IB_HOUSE_ROWS[i][f] : '';
 }
 function ibHouseGroupInfo() {
@@ -28283,7 +28290,7 @@ function ibHouseCurrentBu() {
 function ibHouseField(i, f, v) {
   if (IB_HOUSE_ROWS[i]) IB_HOUSE_ROWS[i][f] = v;
 }
-// ★INSTALL-HOUSE-OPS-20261203★ 与 choice-lite slats 表按钮逻辑一致：复制=新组，合并=同组，删除=禁首行
+// ★INSTALL-HOUSE-OPS-20261203★ 复制=新组，删除=禁首行（合并按钮及其逻辑已按用户要求移除）
 function ibHouseInsertAfterGroup(newRow, i) {
   var g = IB_HOUSE_ROWS[i] ? IB_HOUSE_ROWS[i].group : '';
   var at = i + 1;
@@ -28294,11 +28301,6 @@ function ibHouseAdd() { IB_HOUSE_ROWS.push(ibHouseNewRow()); ibRenderProjDetailB
 function ibHouseCopy(i) {
   var r = IB_HOUSE_ROWS[i]; if (!r) return;
   var c = JSON.parse(JSON.stringify(r)); c.group = ibHouseNextGroup();
-  ibHouseInsertAfterGroup(c, i); ibRenderProjDetailBody();
-}
-function ibHouseMerge(i) {
-  var r = IB_HOUSE_ROWS[i]; if (!r) return;
-  var c = JSON.parse(JSON.stringify(r)); c.group = r.group;
   ibHouseInsertAfterGroup(c, i); ibRenderProjDetailBody();
 }
 function ibHouseDel(i) {
@@ -28322,12 +28324,13 @@ function ibHouseTypeOptions(cur) {
   if (cur && !found) h += '<option value="' + escBd(cur) + '" selected>' + escBd(cur) + '</option>';
   return h;
 }
-function ibHouseInp(i, f, v, num) {
-  var val = num ? ibHouseNumFmt(v) : String(v || '');
+function ibHouseInp(i, f, v, num, intOnly) {
+  var val = num ? ibHouseNumFmt(v, intOnly) : String(v || '');
+  var mode = intOnly ? '1' : '0';
   var ev = num
-    ? ' oninput="ibHouseNumSanitize(this)" onchange="ibHouseNumChange(this,' + i + ',\'' + f + '\')"'
+    ? ' oninput="ibHouseNumSanitize(this,' + mode + ')" onchange="ibHouseNumChange(this,' + i + ',\'' + f + '\',' + mode + ')"'
     : ' onchange="ibHouseField(' + i + ',\'' + f + '\',this.value)"';
-  return '<input value="' + escBd(val) + '"' + ev + '>';
+  return '<input class="' + (num ? 'ib-house-num' : '') + '" value="' + escBd(val) + '"' + ev + '>';
 }
 function ibHouseColgroupHtml() {
   var ws = [46,150,110,90,90,90,90,90,48,47,47], h = '<colgroup>';
@@ -28375,15 +28378,14 @@ function ibHouseTableHtml() {
         h += '<td' + rs + '>' + g.displayNo + '</td>' +
           '<td' + rs + '><select onchange="ibHouseField(' + i + ',\'houseType\',this.value)">' + ibHouseTypeOptions(r.houseType) + '</select></td>' +
           '<td' + rs + '>' + ibHouseInp(i, 'houseNo', r.houseNo) + '</td>' +
-          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'units', r.units, true) + '</td>' +
-          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'length', r.length, true) + '</td>' +
-          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'width', r.width, true) + '</td>' +
-          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'height', r.height, true) + '</td>' +
-          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'buildings', r.buildings, true) + '</td>';
+          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'units', r.units, true, true) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'length', r.length, true, false) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'width', r.width, true, false) + '</td>' +
+          '<td class="hcell-info hcell-info3"' + rs + '>' + ibHouseInp(i, 'height', r.height, true, false) + '</td>' +
+          '<td class="hcell-info"' + rs + '>' + ibHouseInp(i, 'buildings', r.buildings, true, true) + '</td>';
       }
       h += '<td class="hcell-ops" colspan="3"><span class="ib-house-op">' +
         '<button onclick="ibHouseCopy(' + i + ')" title="' + t('复制', 'Copy', 'Sao chép') + '">⧉</button>' +
-        '<button onclick="ibHouseMerge(' + i + ')" title="' + t('合并', 'Merge', 'Gộp') + '">▦</button>' +
         '<button onclick="ibHouseDel(' + i + ')" title="' + t('删除', 'Delete', 'Xóa') + '"' + (i === 0 ? ' disabled' : '') + '>🗑</button>' +
         '</span></td></tr>';
     });
