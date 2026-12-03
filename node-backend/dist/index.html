@@ -17780,7 +17780,7 @@ function _isObserverPos(u){
 // 版本命名规则：V<年>.<月>.<日>.<当日序号> / build <年>-<月>-<日>-Z<序号>；
 // 跨天日期必须重新起算（当日序号归 1），否则会出现"日期还是昨天"的错误版本号。
 // 当前：2026-09-05 第 104 版
-const PERM_BUILD = "build 2026-12-03-Z342";  // 版本标记：Z342 = 项目卡片业务单元着色加粗 + 系统性设备按业务单元统计数量
+const PERM_BUILD = "build 2026-12-03-Z343";  // 版本标记：Z343 = 安装详情标题与信息栏显示业务单元
 // 统一身份头：CRM/LOST 等模块的所有请求必须携带，服务端据此写 owner_user_id（记录归属）并按数据范围过滤。
 // 缺失会导致：新建行 owner 为空 → 数据范围匹配退化为 salesperson 文本 → 自己的行（尤其 AGI-GS Internal 符号人行）不可见。
 function authHeaders(extra){
@@ -28109,7 +28109,15 @@ function ibCloseProjDetail() {
 function ibRenderProjDetailHead(p) {
   var nav = ibProjNav();
   var title = document.getElementById('ibProjTitle');
-  if (title) title.textContent = String(ibName(p) || ('#' + p.id)) + ' ' + (nav.inst_proj_install || '安装');
+  if (title) {
+    var buRaw0 = p.bu || p.doc_remark || '';
+    var buTxt0 = (typeof buDisplay === 'function') ? buDisplay(buRaw0) : (buRaw0 || '');
+    var buTag = buTxt0
+      ? ' <span class="inst-proj-bu" style="color:' + (typeof buColor === 'function' ? buColor(buRaw0) : '#7f8c8d') + '">' +
+        '· ' + escBd(String(buTxt0)) + '</span>'
+      : '';
+    title.innerHTML = escBd(String(ibName(p) || ('#' + p.id))) + buTag + ' ' + escBd(String(nav.inst_proj_install || '安装'));
+  }
   var back = document.getElementById('ibProjBackBtn');
   if (back) back.textContent = nav.inst_proj_back || '返回列表';
 }
@@ -28144,8 +28152,13 @@ function ibRenderProjDetailBody() {
     var zoneTxt = String(zoneRaw).trim()
       ? String(zoneRaw).trim()
       : ibL('未分区', 'Unassigned', 'Chưa phân khu');
+    var buRaw1 = p.bu || p.doc_remark || '';
+    var buTxt1 = (typeof buDisplay === 'function') ? buDisplay(buRaw1) : (buRaw1 || '—');
+    buTxt1 = typeof escBd === 'function' ? escBd(String(buTxt1 || '—')) : String(buTxt1 || '—');
     el.innerHTML = '<div class="ib-pd-info">' +
       '<div>' + ibL('项目名称', 'Project', 'Tên dự án') + '：' + escBd(String(ibName(p) || '')) + '</div>' +
+      '<div>' + ibL('业务单元', 'Business Unit', 'Đơn vị kinh doanh') + '：' +
+        '<span class="inst-proj-bu" style="color:' + (typeof buColor === 'function' ? buColor(buRaw1) : '#7f8c8d') + '">' + buTxt1 + '</span></div>' +
       '<div>' + ibL('房舍数量', 'House count', 'Số chuồng') + '：' + (st.houses || 0) +
         ' ' + ibL('栋', 'buildings', 'tòa') + '</div>' +
       '<div>' + ibL('安装分区', 'Installation zone', 'Khu lắp đặt') + '：' + escBd(zoneTxt) + '</div>' +
